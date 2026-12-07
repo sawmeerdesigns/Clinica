@@ -50,12 +50,14 @@
 html, body { margin: 0; }
 body {
   font-family: "Open Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   background: var(--surface-secondary);
   -webkit-font-smoothing: antialiased;
 }
 button, input, textarea { font: inherit; color: inherit; }
 p, h1, h2, h3 { margin: 0; }
+.list-item span, p { text-wrap: pretty; } /* no one-word last lines */
 img { display: block; }
 
 /* ---------- Prototype shell (Figma 573:19301): role tabs, the device, case tabs ---------- */
@@ -83,16 +85,16 @@ body { background: var(--surface-page); }
   border: 1px solid var(--border-secondary); border-radius: var(--radius-xlarge); background: var(--surface-page); box-shadow: var(--elevation-overlay); }
 .pn-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 16px 8px 12px 16px;
   background: var(--surface-page); border-bottom: 1px solid var(--border-secondary); }
-.pn-head h2 { font: 700 18px/24px "Open Sans"; color: var(--text-primary); }
+.pn-head h2 { font: 600 18px/24px "Open Sans"; color: var(--text-primary); }
 .pn-head p { font-size: 13px; line-height: 18px; color: var(--text-tertiary); }
 .pn-head .icon-btn { width: 36px; height: 36px; margin-top: -6px; border-radius: var(--radius-full); }
 .pn-head .icon-btn:hover { background: var(--surface-secondary); }
 .note { margin: 16px; padding: 12px 14px; border-radius: var(--radius-large); background: var(--surface-action-subtle); }
-.note small { display: block; font: 600 12px/16px "Open Sans"; color: var(--text-action); text-transform: uppercase; letter-spacing: .04em; }
-.note strong { display: block; font: 700 15px/20px "Open Sans"; color: var(--text-primary); margin: 2px 0 4px; }
+.note small { display: block; font: 600 12px/16px "Open Sans"; color: var(--text-action); }
+.note strong { display: block; font: 600 15px/20px "Open Sans"; color: var(--text-primary); margin: 2px 0 4px; }
 .note p { font-size: 13px; line-height: 18px; color: var(--text-secondary); }
 .pn-sec { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-top: 1px solid var(--border-secondary); }
-.pn-sec h3 { font: 600 12px/16px "Open Sans"; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; }
+.pn-sec h3 { font: 600 12px/16px "Open Sans"; color: var(--text-tertiary); }
 .pn-field { display: flex; flex-direction: column; gap: 4px; font: 600 13px/18px "Open Sans"; color: var(--text-primary); }
 .pn-row { display: flex; gap: 8px; }
 .pn-row select { flex: 1; min-width: 0; }
@@ -144,7 +146,7 @@ body { background: var(--surface-page); }
 /* App bar — Titled shape */
 .appbar { flex: none; height: 56px; display: flex; align-items: center; padding: 0 4px; background: var(--surface-page); transition: box-shadow .15s; }
 .appbar.seam { box-shadow: inset 0 -1px var(--border-secondary); }
-.appbar .title { flex: 1; min-width: 0; padding: 0 4px 0 12px; font: 700 18px/24px "Open Sans"; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar .title { flex: 1; min-width: 0; padding: 0 4px 0 12px; font: 600 18px/24px "Open Sans"; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar .slot { flex: none; width: 48px; height: 48px; }
 .icon-btn {
   flex: none; width: 48px; height: 48px; display: grid; place-items: center;
@@ -158,9 +160,9 @@ body { background: var(--surface-page); }
 .body.g20 { gap: 20px; }
 .inset { flex: none; padding: 0 var(--page-padding); }
 .heading { display: flex; flex-direction: column; gap: 8px; }
-.h-xl { font: 700 24px/28px "Open Sans"; }
-.h-display { font: 700 32px/40px "Open Sans"; }
-.h-s { font: 700 16px/20px "Open Sans"; }
+.h-xl { font: 600 24px/28px "Open Sans"; }
+.h-display { font: 600 32px/40px "Open Sans"; }
+.h-s { font: 600 16px/20px "Open Sans"; }
 .lede { font-size: 16px; line-height: 24px; color: var(--text-secondary); }
 .body-s { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .tertiary { color: var(--text-tertiary); }
@@ -330,7 +332,7 @@ body { background: var(--surface-page); }
 
 /* Splash */
 .splash-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-.wordmark { font: 700 40px/48px "Open Sans"; }
+.wordmark { font: 600 40px/48px "Open Sans"; }
 .clinic { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 24px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
@@ -346,8 +348,8 @@ body { background: var(--surface-page); }
 
 /* App bar — Home shape */
 .greet-bar { flex: 1; min-width: 0; padding-left: 12px; font: 400 18px/24px "Open Sans"; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.greet-bar b { font-weight: 700; color: var(--text-primary); }
-.brand { flex: 1; padding-left: 12px; font: 700 20px/24px "Open Sans"; color: var(--text-action); }
+.greet-bar b { font-weight: 600; color: var(--text-primary); }
+.brand { flex: 1; padding-left: 12px; font: 600 20px/24px "Open Sans"; color: var(--text-action); }
 .bar-acts { display: flex; }
 .bell { position: relative; }
 .bell .dot { position: absolute; left: 26px; top: 10px; }
@@ -355,7 +357,7 @@ body { background: var(--surface-page); }
 .av32.ini { display: grid; place-items: center; background: var(--surface-icon-action-subtle); color: var(--text-action); font: 600 14px/20px "Open Sans"; }
 
 .greet p:first-child { font-size: 14px; line-height: 18px; color: var(--text-secondary); }
-.greet .name { font: 700 20px/28px "Open Sans"; }
+.greet .name { font: 600 20px/28px "Open Sans"; }
 .sec-label { font: 600 14px/18px "Open Sans"; color: var(--text-secondary); }
 .stack8 { display: flex; flex-direction: column; gap: 8px; }
 .stack7 { display: flex; flex-direction: column; gap: 7px; }
@@ -368,6 +370,11 @@ button.card { width: 100%; text-align: left; cursor: pointer; font: inherit; col
 button.card:hover { background: var(--surface-secondary); }
 .avatar.l { width: 56px; height: 56px; font: 600 16px/20px "Open Sans"; }
 .avatar.xl { width: 80px; height: 80px; font: 600 24px/28px "Open Sans"; }
+.card.appt { padding-left: 0; }
+.stub { flex: none; align-self: stretch; width: 64px; margin: -16px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-right: 1px dashed var(--border-primary); border-radius: 7px 0 0 7px; background: var(--surface-action-subtle); color: var(--text-action); }
+.stub small { font: 600 12px/16px "Open Sans"; }
+.stub b { font: 600 28px/32px "Open Sans"; }
 .appt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .appt-t .when { font: 600 14px/18px "Open Sans"; color: var(--text-action); }
 .appt-t .where { font-size: 14px; line-height: 18px; color: var(--text-secondary); }
@@ -405,7 +412,7 @@ button.card:hover { background: var(--surface-secondary); }
 /* Doctor profile */
 .doc-head { display: flex; gap: 16px; align-items: flex-start; }
 .doc-details { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.doc-details .name { font: 700 20px/28px "Open Sans"; }
+.doc-details .name { font: 600 20px/28px "Open Sans"; }
 .doc-details .opd, .hint { font-size: 14px; line-height: 18px; color: var(--text-tertiary); }
 
 /* Slot — Stacked (day) and Single (time). Disabled = taken. Selected = fill + weight. */
@@ -438,13 +445,13 @@ button.card:hover { background: var(--surface-secondary); }
 .body.center { align-items: center; gap: 16px; padding: 24px 0 16px; }
 .body.center > .inset { align-self: stretch; }
 .success-mark { flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--surface-icon-success-bold); }
-.h-lp { font: 700 20px/28px "Open Sans"; text-align: center; }
+.h-lp { font: 600 20px/28px "Open Sans"; text-align: center; }
 .confirm-line { font-size: 16px; line-height: 20px; color: var(--text-secondary); text-align: center; }
 .notif-tile { flex: none; width: 96px; height: 96px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--surface-icon-action-subtle); }
 
 /* Visit history */
 .pt-head { display: flex; align-items: center; gap: 12px; }
-.pt-head .name { font: 700 24px/28px "Open Sans"; }
+.pt-head .name { font: 600 24px/28px "Open Sans"; }
 
 /* ================= Health (health.js) ================= */
 :root {
@@ -459,7 +466,7 @@ button.card:hover { background: var(--surface-secondary); }
 
 /* Content/Medicine */
 .med-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
-.med-t .m1 { font: 700 16px/24px "Open Sans"; color: var(--text-primary); }
+.med-t .m1 { font: 600 16px/24px "Open Sans"; color: var(--text-primary); }
 .med-t .m2 { font: 600 14px/20px "Open Sans"; color: var(--text-primary); }
 .med-t .m3 { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .med-t .m4 { font-size: 14px; line-height: 20px; color: var(--text-tertiary); }
@@ -470,10 +477,10 @@ button.card:hover { background: var(--surface-secondary); }
 
 /* Show to pharmacist — Rx line, large print */
 .pharm-who { display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 24px; color: var(--text-primary); }
-.pharm-who .pw-name { font: 700 18px/24px "Open Sans"; }
+.pharm-who .pw-name { font: 600 18px/24px "Open Sans"; }
 .rx-list { border-bottom: 1px solid var(--border-primary); color: var(--text-primary); }
 .rx-line { display: flex; flex-direction: column; gap: 4px; padding: 16px 0; border-top: 1px solid var(--border-primary); }
-.rx-n { font: 700 24px/32px "Open Sans"; }
+.rx-n { font: 600 24px/32px "Open Sans"; }
 .rx-d { font-size: 20px; line-height: 28px; }
 .rx-q { font: 600 20px/28px "Open Sans"; }
 .rx-ref { font: 600 18px/24px "Open Sans"; color: var(--text-primary); }
@@ -503,7 +510,7 @@ button.card:hover { background: var(--surface-secondary); }
 .csheet { padding: 8px 0 48px; border-radius: var(--radius-xlarge) var(--radius-xlarge) 0 0; }
 .csheet .handle { width: 32px; height: 4px; border-radius: var(--radius-full); background: var(--border-primary); }
 .cs-text { align-self: stretch; display: flex; flex-direction: column; gap: 8px; padding: 20px 16px; }
-.cs-t { font: 700 18px/24px "Open Sans"; color: var(--text-primary); }
+.cs-t { font: 600 18px/24px "Open Sans"; color: var(--text-primary); }
 .cs-acts { align-self: stretch; display: flex; flex-direction: column; gap: 12px; padding: 0 16px; }
 /* On the desktop apps the bottom sheet is a centred dialog: the component is mobile-shaped (Figma 635:1739). */
 .phone.desk .csheet { left: 50%; right: auto; top: 50%; bottom: auto; width: 440px; padding-bottom: 24px; transform: translate(-50%, -50%); border-radius: var(--radius-xlarge); animation: fade .2s; }
@@ -531,10 +538,10 @@ button.card:hover { background: var(--surface-secondary); }
 .appbar.chat .side.end { justify-content: flex-end; }
 .back-l { display: flex; align-items: center; padding-right: 8px; border-radius: var(--radius-medium); color: var(--text-primary); text-decoration: none; font-size: 16px; line-height: 24px; }
 .back-l:hover .icon-btn { background: var(--surface-secondary); }
-.c-title { flex: none; font: 700 18px/24px "Open Sans"; color: var(--text-primary); }
+.c-title { flex: none; font: 600 18px/24px "Open Sans"; color: var(--text-primary); }
 
 .greet2 { display: flex; flex-direction: column; gap: 2px; }
-.greet2 .g1 { font: 700 20px/24px "Open Sans"; color: var(--text-primary); }
+.greet2 .g1 { font: 600 20px/24px "Open Sans"; color: var(--text-primary); }
 .inert { pointer-events: none; }
 .ask-limit { font: 600 14px/20px "Open Sans"; color: var(--text-secondary); }
 .card.info { align-items: stretch; }
@@ -603,7 +610,7 @@ a.list-item { text-decoration: none; color: inherit; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .who { display: flex; align-items: center; gap: 16px; }
 .who > div { display: flex; flex-direction: column; gap: 2px; }
-.who-n { font: 700 20px/24px "Open Sans"; color: var(--text-primary); }
+.who-n { font: 600 20px/24px "Open Sans"; color: var(--text-primary); }
 
 /* Switch — 52 × 32 drawn; the row is the touch target. State reads without colour. */
 .setting .st { gap: 2px; }
@@ -623,7 +630,7 @@ a.list-item { text-decoration: none; color: inherit; }
 .nt.unread .nt-dot { background: var(--surface-action); }
 .nt .text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .nt-t { font-size: 16px; line-height: 24px; color: var(--text-primary); }
-.nt.unread .nt-t { font-weight: 700; }
+.nt.unread .nt-t { font-weight: 600; }
 
 /* System calendar sheet — device chrome, not a Clinica component: no handle, square rows */
 .syscal {
@@ -632,7 +639,7 @@ a.list-item { text-decoration: none; color: inherit; }
 }
 .sc-h { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 4px; font: 600 16px/24px "Open Sans"; white-space: nowrap; }
 .sc-h button { padding: 0; border: 0; background: none; font: 400 16px/24px "Open Sans"; color: var(--text-action); cursor: pointer; }
-.sc-h .add { font-weight: 700; }
+.sc-h .add { font-weight: 600; }
 .sc-g { border-radius: var(--radius-large); background: var(--surface-secondary); overflow: hidden; }
 .sc-r { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; font-size: 16px; line-height: 24px; color: var(--text-primary); }
 .sc-r .v { color: var(--text-secondary); text-align: right; }
@@ -675,12 +682,12 @@ a.list-item { text-decoration: none; color: inherit; }
 .mt-stats > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 0 8px; white-space: nowrap; }
 .mt-v { font: 600 16px/24px "Open Sans"; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; }
 .mt-v.low { color: var(--text-error); }
-.mt-h { font: 700 16px/20px "Open Sans"; color: var(--text-secondary); }
+.mt-h { font: 600 16px/20px "Open Sans"; color: var(--text-secondary); }
 .mt-instr { display: flex; align-items: center; gap: 8px; padding: 16px; border-radius: var(--radius-large); background: var(--surface-secondary); font-size: 16px; line-height: 24px; color: var(--text-primary); }
 
 /* Dose logged */
 .mt-stock { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 0; border-radius: var(--radius-large); background: var(--surface-secondary); text-align: center; }
-.mt-n { font: 700 24px/28px "Open Sans"; color: var(--text-primary); }
+.mt-n { font: 600 24px/28px "Open Sans"; color: var(--text-primary); }
 .mt-n.low, .mt-low { color: var(--text-error); }
 .mt-low { font: 600 14px/20px "Open Sans"; }
 .mt-rows { border-radius: var(--radius-large); background: var(--surface-secondary); overflow: hidden; }
@@ -697,7 +704,7 @@ a.list-item { text-decoration: none; color: inherit; }
 /* Lock screen push — the OS's compact type scale, not the app's */
 .screen.push { padding: 64px 24px 0; background: linear-gradient(121.62deg, #0d2659 14.286%, #0a61b8 53.571%, #6badeb 85.714%); text-decoration: none; color: var(--text-primary); }
 .p-time { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 40px; color: #fff; }
-.p-clock { font: 700 28px/32px "Open Sans"; }
+.p-clock { font: 600 28px/32px "Open Sans"; }
 .p-date { font: 600 14px/18px "Open Sans"; color: rgba(255, 255, 255, .92); }
 .p-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--radius-large); background: rgba(255, 255, 255, .92); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
 .p-head { display: flex; align-items: center; gap: 8px; font: 600 12px/17px "Open Sans"; color: var(--text-tertiary); }
@@ -747,7 +754,7 @@ button.card.notice:is(.warn, .info, .success):hover { filter: brightness(.97); }
 /* Report file viewer */
 .doc-view { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; background: var(--surface-secondary); }
 .doc-page { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 16px; border: 1px solid var(--border-secondary); border-radius: var(--radius-small); background: var(--surface-primary); }
-.dp-lab { font: 700 16px/24px "Open Sans"; color: var(--text-primary); }
+.dp-lab { font: 600 16px/24px "Open Sans"; color: var(--text-primary); }
 .dp-test { font: 600 14px/20px "Open Sans"; color: var(--text-primary); }
 .dp-bar { height: 8px; max-width: 100%; border-radius: 4px; background: var(--surface-secondary); }
 
@@ -779,7 +786,7 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 /* ---------- Doctor app (section 551:19193) — a denser scale: 12/17 and 14/20 body ---------- */
 .mini.swap { align-self: flex-start; margin: 4px 0 0; padding: 6px 12px; }
 .appbar.dr .title { font-size: 20px; }
-.dr-h1 { font: 700 24px/28px "Open Sans"; color: var(--text-primary); }
+.dr-h1 { font: 600 24px/28px "Open Sans"; color: var(--text-primary); }
 .dr-sub { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .dr-body { font-size: 12px; line-height: 17px; color: var(--text-secondary); }
 .dr-body.tertiary, .dr-label.tertiary { color: var(--text-tertiary); }
@@ -787,7 +794,7 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 .dr-l { font-size: 16px; line-height: 24px; color: var(--text-primary); }
 .dr-link { font: 600 12px/17px "Open Sans"; color: var(--text-action); text-decoration: none; }
 .dr-brand { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.wordmark-s { font: 700 28px/32px "Open Sans"; color: var(--text-action); }
+.wordmark-s { font: 600 28px/32px "Open Sans"; color: var(--text-action); }
 .dr-head { display: flex; align-items: center; gap: 12px; }
 .screen.dr .dr-head .avatar:not(.l) + div { display: flex; flex-direction: column; }
 .dr-me { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
@@ -800,7 +807,7 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 .dq-m .past { color: var(--text-tertiary); }
 .tag.s12 { font-size: 12px; line-height: 17px; align-self: flex-start; }
 .dr-med { flex-direction: column; align-items: stretch; gap: 2px; font-size: 12px; line-height: 17px; }
-.dm1 { font: 700 14px/20px "Open Sans"; color: var(--text-primary); }
+.dm1 { font: 600 14px/20px "Open Sans"; color: var(--text-primary); }
 .dm2 { font-weight: 600; color: var(--text-primary); }
 .dm3 { color: var(--text-secondary); }
 .dm4 { color: var(--text-tertiary); }
@@ -822,7 +829,7 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 .screen.k { flex-direction: row; align-items: stretch; }
 .k-side { flex: none; width: 260px; display: flex; flex-direction: column; justify-content: space-between; padding: 24px 16px 16px; border: 1px solid var(--border-secondary); background: var(--surface-secondary); }
 .k-top { display: flex; flex-direction: column; gap: 28px; }
-.k-logo { font: 700 20px/24px "Open Sans"; color: var(--text-action); }
+.k-logo { font: 600 20px/24px "Open Sans"; color: var(--text-action); }
 .k-nav { display: flex; flex-direction: column; gap: 4px; }
 .k-ni { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-large); font: 600 16px/20px "Open Sans"; color: var(--text-secondary); text-decoration: none; }
 .k-ni:hover { background: var(--surface-neutral-hover); }
@@ -839,12 +846,12 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 .k-detail.center { align-items: center; justify-content: center; }
 .k-hd { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .k-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.k-name { font: 700 28px/32px "Open Sans"; color: var(--text-primary); white-space: nowrap; }
+.k-name { font: 600 28px/32px "Open Sans"; color: var(--text-primary); white-space: nowrap; }
 .k-link { display: inline-flex; align-items: center; gap: 4px; font: 600 14px/20px "Open Sans"; color: var(--text-action); text-decoration: none; align-self: flex-start; white-space: nowrap; }
 .k-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
 .k-main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 48px; overflow-y: auto; }
 .k-col { width: 560px; display: flex; flex-direction: column; gap: 24px; }
-.k-h2 { font: 700 28px/32px "Open Sans"; color: var(--text-primary); }
+.k-h2 { font: 600 28px/32px "Open Sans"; color: var(--text-primary); }
 .screen.k .radio-row { font-size: 14px; line-height: 20px; }
 .screen.k .field.textarea textarea { font-size: 14px; line-height: 18px; }
 .screen.k .mt-list .list-item .body-s, .screen.k .setting .body-s { font-size: 12px; line-height: 17px; }
@@ -867,7 +874,7 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 .st-ttl { display: flex; flex-direction: column; gap: 4px; white-space: nowrap; }
 .st-search { width: 320px; flex: none; }
 .st-arr .st-hd > .st-search { margin-left: auto; }
-.st-sec { font: 700 16px/20px "Open Sans"; color: var(--text-secondary); }
+.st-sec { font: 600 16px/20px "Open Sans"; color: var(--text-secondary); }
 .st-nm { font: 600 14px/20px "Open Sans"; color: var(--text-primary); }
 .st-a { font: 600 14px/20px "Open Sans"; color: var(--text-action); text-decoration: underline; text-underline-offset: 2px; } /* axe link-in-text-block (T02c): told apart from body text by more than colour */
 .st-sp { height: 20px; }
@@ -885,6 +892,9 @@ a.chip { text-decoration: none; color: var(--text-primary); }
 .st-sl { font: 600 14px/20px "Open Sans"; color: var(--text-primary); }
 .st-grow { flex: 1; }
 .st-rows { border-radius: var(--radius-large); overflow: hidden; }
+.st-rows .sep:has(+ .list-item > .dq-t:first-child) { margin-left: 16px; } /* rows with no avatar: the divider starts at the text */
+.st-hd .field, .st-hd .btn.l { height: 40px; } /* one control height across the page header */
+.st-hd .btn.l { padding: 0 16px; font-size: 14px; }
 .st-dr { padding: 10px 16px; }
 .st-dr .dq-t { gap: 0; }
 .st-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 64px 0; text-align: center; }
@@ -960,7 +970,7 @@ button.st-d:hover { background: var(--surface-secondary); }
   font: 600 14px/20px "Open Sans"; color: var(--text-secondary); text-align: left; cursor: pointer; }
 .pay-tile[aria-checked="true"] { padding: 11px 15px; border: 2px solid var(--border-action); background: var(--surface-action-subtle); color: var(--text-action); }
 .pay-tile:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
-.pay-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; font: 700 11px/1 "Open Sans"; color: #fff; }
+.pay-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; font: 600 11px/1 "Open Sans"; color: #fff; }
 .pay-mark.esewa { background: #60bb46; }
 .pay-mark.khalti { background: #5c2d91; }
 .pay-mark.fonepay { background: #ed1c24; }
@@ -983,7 +993,6 @@ button.st-d:hover { background: var(--surface-secondary); }
 /* ===== Staff app — Section 1 changes (Figma 647:22381) ===== */
 .st-pid { font: 400 11px/14px "Open Sans"; color: var(--text-tertiary); }
 .st-acts .st-hd > .st-search { margin-left: auto; }
-.st-stats.fix .st-stat { flex: none; width: 220px; }
 .st-sortc { display: inline-flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .st-sortc.desc img { transform: rotate(180deg); }
 .st-sel select { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; outline: 0; appearance: none; background: transparent; font-size: 16px; line-height: 20px; color: var(--text-primary); cursor: pointer; }
@@ -1020,9 +1029,9 @@ button.att-c[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
 .phone.desk .toast-region { bottom: 32px; }
 .phone:has([aria-modal="true"]) .toast-region { bottom: auto; top: 56px; } /* Run 6 Y08: never over a sheet's buttons */
 .toast { display: flex; align-items: center; gap: 16px; max-width: 480px; padding: 12px 16px; border-radius: var(--radius-large); background: var(--text-primary); color: var(--text-on-action); font: 600 14px/20px "Open Sans"; animation: fade .2s; }
-.toast-act { pointer-events: auto; flex: none; border: 0; background: none; padding: 4px 0; font: 700 14px/20px "Open Sans"; color: #9cc3ff; cursor: pointer; }
+.toast-act { pointer-events: auto; flex: none; border: 0; background: none; padding: 4px 0; font: 600 14px/20px "Open Sans"; color: #9cc3ff; cursor: pointer; }
 /* R30: pending count on the Reports nav item */
-.nbadge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-action); color: var(--text-on-action); font: 700 12px/20px "Open Sans"; text-align: center; }
+.nbadge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-action); color: var(--text-on-action); font: 600 12px/20px "Open Sans"; text-align: center; }
 .bnav a > span { position: relative; }
 .bnav a span.nbadge { position: absolute; top: -2px; right: 2px; display: block; width: auto; height: 20px; }
 .bnav a span.nbadge .vh { position: absolute; width: 1px; height: 1px; }
