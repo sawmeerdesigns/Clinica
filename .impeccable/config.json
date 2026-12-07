@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "open sans",
+        "createdAt": "2026-12-07T08:28:48.992Z",
+        "reason": "Established product typeface: every text style in the Clinica Figma design system (zw3saW6ot26E6gWH20K3ux) is Open Sans, paired with Noto Sans Devanagari; predates this session"
+      }
+    ]
+  }
+}
