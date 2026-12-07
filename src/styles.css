@@ -370,7 +370,7 @@ button.card { width: 100%; text-align: left; cursor: pointer; font: inherit; col
 button.card:hover { background: var(--surface-secondary); }
 .avatar.l { width: 56px; height: 56px; font: 600 16px/20px "Open Sans"; }
 .avatar.xl { width: 80px; height: 80px; font: 600 24px/28px "Open Sans"; }
-.card.appt { padding-left: 0; }
+.card.appt:has(> .stub) { padding-left: 0; } /* the doctor's visit card (drOtherVisit) keeps its avatar and padding */
 .stub { flex: none; align-self: stretch; width: 64px; margin: -16px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   border-right: 1px dashed var(--border-primary); border-radius: 7px 0 0 7px; background: var(--surface-action-subtle); color: var(--text-action); }
 .stub small { font: 600 12px/16px "Open Sans"; }
