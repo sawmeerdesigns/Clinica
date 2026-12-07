@@ -16,6 +16,7 @@ import { counts, img, now, patients, people, person } from './staff.jsx';
 // Phase 8: Nepali for this module's own lines. Sentences with a name, time or date are written with ne() where they're used.
 Object.assign(NE, {
   // Run 6 Y09/Y15; Run 7
+  'Large text': 'ठूला अक्षर', 'Bigger text on every screen': 'हरेक स्क्रिनमा ठूला अक्षर', // Z35
   'View receipt': 'रसिद हेर्नुहोस्', 'Follow-up to book': 'बुक गर्न बाँकी फलो-अप',
   Receipt: 'रसिद', Paid: 'तिरिएको', Details: 'विवरण', Reference: 'सन्दर्भ नम्बर', 'Paid on': 'तिरेको मिति', For: 'केका लागि', Patient: 'बिरामी', 'Paid to': 'कसलाई तिरियो',
   "Show this at reception if you're asked. They can look it up by its reference.": 'सोधिए रिसेप्सनमा यो देखाउनुहोस्। उहाँहरूले सन्दर्भ नम्बरबाट खोज्न सक्नुहुन्छ।',
@@ -370,7 +371,8 @@ Object.assign(SCREENS, {
       listItem('lt-fee.svg', 'Payments', S.payments.length ? (ne() ? `एपमा ${S.payments.length} पटक तिरिएको` : `${S.payments.length} paid in the app`) : 'Fees paid in the app, with receipts', 'go:pfpay')]))}{/* T05/W02 */}
     {sect('Settings', list([listItem('lt-translate.svg', 'Language', S.lang === 'ne' ? 'नेपाली' : 'English', 'go:pflang'),
       listItem('lt-bell.svg', 'Notifications', S.notifOff ? 'Off in phone settings' : S.notif !== 'on' && S.notNow ? 'Off. You chose Not now' : 'On', 'go:pfnotif'), /* W15: her own answer too */
-      listItem('lt-lock.svg', 'Health lock', S.finger === 'on' && !S.noSensor ? 'PIN and fingerprint' : S.pin ? 'PIN' : 'Set up when you first open Health', 'pf-lock')]))}
+      listItem('lt-lock.svg', 'Health lock', S.finger === 'on' && !S.noSensor ? 'PIN and fingerprint' : S.pin ? 'PIN' : 'Set up when you first open Health', 'pf-lock'),
+      setting('Large text', 'Bigger text on every screen', !!S.bigText, 'bigtext')]))}
     {sect('Your clinic', list([listItem('lt-hospital.svg', 'City Hospital', 'Phone, address and opening hours', 'go:pfclinic')]))}
     {sect('Help and about', list([listItem('lt-help-circle.svg', 'Help', 'Emergencies, contacting the clinic, privacy', 'go:pfhelp'), listItem('lt-info.svg', 'About Clinica', 'Version, privacy', 'go:pfabout')]))}
     {sect('This phone', list([listItem('icon-person.svg', 'Switch person', 'For a phone the family shares', 'go:pfswitch'),
@@ -571,6 +573,7 @@ Object.assign(ACTIONS, {
   },
   'notif-read': () => { S.notifs.forEach(n => { n.read = true; }); render(); },
   nset: key => { S.nset[key] = !S.nset[key]; render(); },
+  bigtext: () => { S.bigText = !S.bigText; render(); }, // Z35: a setting of this phone, not of one person
   'notif-on': () => { S.notif = 'on'; render(); }, // W15
   // Off at once — safer and reversible. On goes through the opt-in, which restates the trade-off.
   'pf-finger': () => { if (S.finger === 'on') { S.finger = 'off'; return render(); } S.afterUnlock = 'pflock'; go('finger'); },

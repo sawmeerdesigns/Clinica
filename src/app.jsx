@@ -835,7 +835,7 @@ export function Phone() {
     phoneListeners.keydown.forEach(f => f(e));
   };
   return (
-    <div className={`phone${desk ? ' desk' : ''}`} id="phone" ref={ref} onClick={onClick} onKeyDown={onKeyDown}
+    <div className={`phone${desk ? ' desk' : ''}${S.bigText && S.app === 'patient' ? ' lg' : ''}`} id="phone" ref={ref} onClick={onClick} onKeyDown={onKeyDown}
       onSubmit={e => e.preventDefault()}>{/* a form never navigates; buttons inside one would submit it */}
       {screen}
       {S.picker && <DobSheet />}

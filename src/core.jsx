@@ -36,7 +36,7 @@ export const fresh = () => Object.assign({
   notif: 'ask', notNow: 0,
   loading: null, refreshing: false, careErr: false, micPerm: null,
   bookFor: null, booked: null, failKind: 'taken', failNext: '', filt: { today: false, sex: 'Any' }, fdraft: null,
-  payWith: null, payFor: null, payments: [{ ref: 'ESEWA-47906', how: 'eSewa', doc: 'Dr. Ramesh Shrestha', on: 'Aug 12, 11:00 AM', paidOn: 'Aug 12, 2026', for: 'Anisha Sharma' }] /* Z36: her Aug 12 visit, paid in the app */, bookedOnce: false, fuOf: null, pronouns: '', // Phase 3: payment (W02), retry (W14), follow-up (W11), pronouns (V16)
+  bigText: false, payWith: null, payFor: null, payments: [{ ref: 'ESEWA-47906', how: 'eSewa', doc: 'Dr. Ramesh Shrestha', on: 'Aug 12, 11:00 AM', paidOn: 'Aug 12, 2026', for: 'Anisha Sharma' }] /* Z36: her Aug 12 visit, paid in the app */, bookedOnce: false, fuOf: null, pronouns: '', // Phase 3: payment (W02), retry (W14), follow-up (W11), pronouns (V16)
 }, ...byOrder(EXTRA).map(f => f()));
 
 export let S = {};
