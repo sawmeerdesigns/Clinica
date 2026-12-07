@@ -721,7 +721,7 @@ export function start(kind) {
   if (kind === 'doctor') Object.assign(S, DOCTOR_START()); // doctor.jsx
   if (kind === 'desk') Object.assign(S, DESK_START()); // desk.jsx
   if (kind === 'staff') Object.assign(S, STAFF_START()); // staff.jsx
-  if (kind === 'empty') Object.assign(S, { screen: 'home', signedIn: true, healthEmpty: true, careEmpty: true, followup: null, meds: [], notifs: [] });
+  if (kind === 'empty') Object.assign(S, { screen: 'home', signedIn: true, healthEmpty: true, careEmpty: true, followup: null, meds: [], notifs: [], payments: [] });
   starts++; // the notification-centre picker goes back to 'Visit updates'
   casesOpen = false;
   render();

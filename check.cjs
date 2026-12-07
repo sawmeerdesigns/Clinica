@@ -826,6 +826,9 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.evaluate(() => { toast('Focus test', ['Undo', 'noop'], 300); render(); }); await p.focus('.toast-act'); await p.waitForTimeout(1500); assert(await P('.toast >> text=Focus test'), 'Y11: the toast waits while it has focus');
   await p.evaluate(() => document.activeElement.blur());
   await J('P05'); await p.evaluate(() => { S.pin = null; render(); }); assert(await P('text=Set a PIN first') && await p.isDisabled('[role=switch]:has-text("Also lock appointments")') && !(await P('text=Change PIN')), 'Y09/Y26: no PIN, so the lock says to set one');
+  await J('P12'); assert(await has('NPR 800 with eSewa · Receipt ESEWA-47906') && await has('Dr. Ramesh Shrestha, Aug 12, 11:00 AM'), 'Z36: Payments shows her Aug 12 visit, paid in the app');
+  await p.click('#phone >> text=Receipt ESEWA-47906'); assert(await has('Aug 12, 2026') && await has('Visit with Dr. Ramesh Shrestha, Aug 12, 11:00 AM'), 'Z36: its receipt is dated the day she paid');
+  await J('P12c'); assert(await has('No payments yet'), 'Z36: a new patient has no payments');
   await J('P12b'); assert(await has('KHALTI-48213') && await has('Maharajgunj') && await P('text=Share receipt') && await has('Fri, Aug 28, 2026'), 'Y15: a receipt with date, clinic, amount and reference');
   await J('HM03'); assert(await has("The lab's reference range") && await has('Until you see your doctor'), 'Y17: range and what to do meanwhile');
   await J('B01'); assert(await P('text=HbA1c blood test · Open Health to see it'), 'Y22: Home names the ready report');
