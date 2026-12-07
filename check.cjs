@@ -564,7 +564,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   for (const [id, body] of [['R10', "today's check-ins"], ['HR12', 'staff and leave requests'], ['T06', 'manage the hospital'], ['D07c', "today's queue"], ['K30c', "today's queue"]]) {
     await J(id); const txt = await p.textContent('.csheet');
     const b = await p.evaluate(() => { const b = document.querySelector('.csheet .btn.primary'); return b && { t: b.textContent.trim(), img: !!b.querySelector('img'), bg: getComputedStyle(b).backgroundColor }; });
-    assert(txt.includes('Sign out of Clinica?') && txt.includes(body) && b?.t === 'Sign out' && b.img && b.bg === 'rgb(11, 98, 214)', `sign-out sheet ${id}: Brand button with a check, not red`);
+    assert(txt.includes('Sign out of Clinica?') && txt.includes(body) && b?.t === 'Sign out' && b.img && b.bg === 'rgb(0, 102, 204)', `sign-out sheet ${id}: Brand button with a check, not red`);
   }
   assert(await p.evaluate(() => getComputedStyle(document.querySelector('.scrim')).backgroundColor) === 'rgba(0, 0, 0, 0.4)', 'sheet scrim is 40%, not black');
   await J('R09'); assert(await has('Kiran Basnet') && await has('Sunita Thapa'), 'reception Patients, one row per visit');
