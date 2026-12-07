@@ -721,7 +721,7 @@ export function start(kind) {
   if (kind === 'doctor') Object.assign(S, DOCTOR_START()); // doctor.jsx
   if (kind === 'desk') Object.assign(S, DESK_START()); // desk.jsx
   if (kind === 'staff') Object.assign(S, STAFF_START()); // staff.jsx
-  if (kind === 'empty') Object.assign(S, { screen: 'home', signedIn: true, healthEmpty: true, careEmpty: true, followup: null, meds: [], notifs: [] });
+  if (kind === 'empty') Object.assign(S, { screen: 'home', signedIn: true, healthEmpty: true, careEmpty: true, followup: null, meds: [], notifs: [], payments: [] });
   starts++; // the notification-centre picker goes back to 'Visit updates'
   casesOpen = false;
   render();
@@ -835,7 +835,7 @@ export function Phone() {
     phoneListeners.keydown.forEach(f => f(e));
   };
   return (
-    <div className={`phone${desk ? ' desk' : ''}`} id="phone" ref={ref} onClick={onClick} onKeyDown={onKeyDown}
+    <div className={`phone${desk ? ' desk' : ''}${S.bigText && S.app === 'patient' ? ' lg' : ''}`} id="phone" ref={ref} onClick={onClick} onKeyDown={onKeyDown}
       onSubmit={e => e.preventDefault()}>{/* a form never navigates; buttons inside one would submit it */}
       {screen}
       {S.picker && <DobSheet />}

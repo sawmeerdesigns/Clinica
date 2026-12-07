@@ -16,6 +16,7 @@ import { counts, img, now, patients, people, person } from './staff.jsx';
 // Phase 8: Nepali for this module's own lines. Sentences with a name, time or date are written with ne() where they're used.
 Object.assign(NE, {
   // Run 6 Y09/Y15; Run 7
+  'Large text': 'ठूला अक्षर', 'Bigger text on every screen': 'हरेक स्क्रिनमा ठूला अक्षर', // Z35
   'View receipt': 'रसिद हेर्नुहोस्', 'Follow-up to book': 'बुक गर्न बाँकी फलो-अप',
   Receipt: 'रसिद', Paid: 'तिरिएको', Details: 'विवरण', Reference: 'सन्दर्भ नम्बर', 'Paid on': 'तिरेको मिति', For: 'केका लागि', Patient: 'बिरामी', 'Paid to': 'कसलाई तिरियो',
   "Show this at reception if you're asked. They can look it up by its reference.": 'सोधिए रिसेप्सनमा यो देखाउनुहोस्। उहाँहरूले सन्दर्भ नम्बरबाट खोज्न सक्नुहुन्छ।',
@@ -370,7 +371,8 @@ Object.assign(SCREENS, {
       listItem('lt-fee.svg', 'Payments', S.payments.length ? (ne() ? `एपमा ${S.payments.length} पटक तिरिएको` : `${S.payments.length} paid in the app`) : 'Fees paid in the app, with receipts', 'go:pfpay')]))}{/* T05/W02 */}
     {sect('Settings', list([listItem('lt-translate.svg', 'Language', S.lang === 'ne' ? 'नेपाली' : 'English', 'go:pflang'),
       listItem('lt-bell.svg', 'Notifications', S.notifOff ? 'Off in phone settings' : S.notif !== 'on' && S.notNow ? 'Off. You chose Not now' : 'On', 'go:pfnotif'), /* W15: her own answer too */
-      listItem('lt-lock.svg', 'Health lock', S.finger === 'on' && !S.noSensor ? 'PIN and fingerprint' : S.pin ? 'PIN' : 'Set up when you first open Health', 'pf-lock')]))}
+      listItem('lt-lock.svg', 'Health lock', S.finger === 'on' && !S.noSensor ? 'PIN and fingerprint' : S.pin ? 'PIN' : 'Set up when you first open Health', 'pf-lock'),
+      setting('Large text', 'Bigger text on every screen', !!S.bigText, 'bigtext')]))}
     {sect('Your clinic', list([listItem('lt-hospital.svg', 'City Hospital', 'Phone, address and opening hours', 'go:pfclinic')]))}
     {sect('Help and about', list([listItem('lt-help-circle.svg', 'Help', 'Emergencies, contacting the clinic, privacy', 'go:pfhelp'), listItem('lt-info.svg', 'About Clinica', 'Version, privacy', 'go:pfabout')]))}
     {sect('This phone', list([listItem('icon-person.svg', 'Switch person', 'For a phone the family shares', 'go:pfswitch'),
@@ -426,15 +428,15 @@ Object.assign(SCREENS, {
 
   // T05/W02: fees paid in the app, each with its receipt. The wallet is mocked, so the receipt references are made up.
   pfpay: () => frame('Payments', S.payments.length ? sect('Paid in the app', list(S.payments.map((x, i) => listItem('lt-fee.svg', ne() ? `NPR ${FEE}, ${x.how} बाट · रसिद ${x.ref}` : `NPR ${FEE} with ${x.how} · Receipt ${x.ref}`, // Phase 8
-      ne() ? `${x.doc}, ${nd(when(x.day, x.time))}${x.for !== S.fullName ? ` · ${x.for} का लागि` : ''}` : `${x.doc}, ${when(x.day, x.time)}${x.for !== S.fullName ? ` · for ${x.for}` : ''}`, `pf-rcpt:${i}`))))
+      ne() ? `${x.doc}, ${nd(x.on || when(x.day, x.time))}${x.for !== S.fullName ? ` · ${x.for} का लागि` : ''}` : `${x.doc}, ${x.on || when(x.day, x.time)}${x.for !== S.fullName ? ` · for ${x.for}` : ''}`, `pf-rcpt:${i}`))))
     : centred(empty('icon-info-secondary-28.svg', 'No payments yet', 'Fees you pay in the app show here, with their receipt. Fees paid at reception are on the receipt they give you.'))),
 
   // Run 6 Y15: a receipt to show at the desk or send to family: date, clinic, amount and reference, with Share.
   pfrcpt: () => { const x = S.payments[S.rcpt] || S.payments[0];
     return frame('Receipt', <>
       <div className="inset"><div className="card neutral stack4"><p className="body-s">{tr('Paid')}</p><p className="h-xl">NPR {FEE}</p><p className="body-s">{ne() ? `${x.how} बाट` : `With ${x.how}`}</p></div></div>
-      {sect('Details', list([row('lt-document.svg', 'Reference', x.ref), row('lt-calendar.svg', 'Paid on', ne() ? nd(`${dayLabel(TODAY)}, 2026`) : `${dayLabel(TODAY)}, 2026`),
-        row('lt-fee.svg', 'For', ne() ? `${x.doc} सँगको भेट, ${nd(when(x.day, x.time))}` : `Visit with ${x.doc}, ${when(x.day, x.time)}`), row('icon-person.svg', 'Patient', x.for),
+      {sect('Details', list([row('lt-document.svg', 'Reference', x.ref), row('lt-calendar.svg', 'Paid on', ne() ? nd(x.paidOn || `${dayLabel(TODAY)}, 2026`) : x.paidOn || `${dayLabel(TODAY)}, 2026`),
+        row('lt-fee.svg', 'For', ne() ? `${x.doc} सँगको भेट, ${nd(x.on || when(x.day, x.time))}` : `Visit with ${x.doc}, ${x.on || when(x.day, x.time)}`), row('icon-person.svg', 'Patient', x.for),
         row('lt-hospital.svg', 'Paid to', 'City Hospital, Maharajgunj, Kathmandu')]))}
       <div className="inset"><p className="body-s">{tr('Show this at reception if you\'re asked. They can look it up by its reference.')}</p></div></>,
       { cta: btn('Share receipt', 'os:Share receipt') }); },
@@ -571,6 +573,7 @@ Object.assign(ACTIONS, {
   },
   'notif-read': () => { S.notifs.forEach(n => { n.read = true; }); render(); },
   nset: key => { S.nset[key] = !S.nset[key]; render(); },
+  bigtext: () => { S.bigText = !S.bigText; render(); }, // Z35: a setting of this phone, not of one person
   'notif-on': () => { S.notif = 'on'; render(); }, // W15
   // Off at once — safer and reversible. On goes through the opt-in, which restates the trade-off.
   'pf-finger': () => { if (S.finger === 'on') { S.finger = 'off'; return render(); } S.afterUnlock = 'pflock'; go('finger'); },
@@ -634,6 +637,7 @@ FLOW.push(
     ['P02', 'Your details', 'From 01', 'Shown, not edited: change them at reception, or the next search stops matching and a duplicate record is born. Date of birth in AD and BS.', () => ({ screen: 'pfdetails', stack: PF })],
     ['P03', 'Language', 'From 01', 'The same tiles as onboarding. Changes straight away; a doctor\'s notes stay in the language they were written in.', () => ({ screen: 'pflang', stack: PF })],
     ['P12', 'Payments', 'From 01 — Payments', 'New (T05/W02): fees paid in the app, each with its receipt reference. The wallet is mocked, so references are made up.', () => ({ screen: 'pfpay', stack: PF })],
+    ['P12c', 'No payments yet', 'From 01 — Payments, a new patient', 'Z36: nothing paid in the app yet. Fees paid at reception are on their own receipt.', () => ({ screen: 'pfpay', stack: PF, payments: [] })],
     ['P12b', 'Receipt', 'From 12 — a payment', 'New (Run 6 Y15): a receipt to show at reception or send to family, with the date, the clinic, the amount and the reference. Share hands off to the phone.', () => ({ screen: 'pfrcpt', stack: [...PF, 'pfpay'], rcpt: 0, payments: [{ ref: 'KHALTI-48213', how: 'Khalti', doc: 'Dr. Priya Sharma', day: 0, time: '4:30 PM', for: 'Anisha Sharma' }] })],
     ['P04', 'Notifications', 'From 01, or the gear in the Notification centre', 'Switches take effect at once. Delays and cancellations are always on, so the clinic can reach you. SMS continues either way; never marketing.', () => ({ screen: 'pfnotif', stack: PF })],
   ]],

@@ -531,7 +531,7 @@ Object.assign(ACTIONS, {
   'pay-now': () => payHandOff(S.screen === 'confirmed' ? S.booked || S.appt : S.screen === 'home' ? visits()[0] : openVisit()), // Run 6 Y02: the visit on screen
   'pay-ok': () => {
     const a = S.payFor, p = a.pay, w = WALLETS[p.how][0];
-    Object.assign(p, { paid: true, ref: `${w.toUpperCase()}-${48213 + S.payments.length}` });
+    Object.assign(p, { paid: true, ref: `${w.toUpperCase()}-${48213 + S.payments.filter(x => !x.on).length}` });
     S.payments.unshift({ ref: p.ref, how: w, doc: DOCTORS[a.doc].name, day: a.day, time: a.time, for: a.for || S.fullName }); // Figma sync: keep day/time, not a phrase in the language of the moment
     S.sheet = null; toast(L(`Paid NPR ${FEE} with ${w}. Receipt ${p.ref}.`, `${w} बाट NPR ${FEE} तिरियो। रसिद ${p.ref}।`)); render();
   },

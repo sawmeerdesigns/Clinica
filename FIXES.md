@@ -163,8 +163,8 @@ Run 7 (Z) prepared the demo: 10 sessions (S61–S70), each a demo story. No bloc
 | Z32 | S62 | PIN looked lost after Back | Not a code defect: with real timing the PIN is kept and Back goes Health lock → Profile (checked); the driver's fast replay |
 | Z33 | S70 | Old status message heard on later screens | Not a code defect: toasts last 5 s; the driver's replay keeps them on screen |
 | Z34 | S61, S64 | Phone shows 9:41 while staff apps are at 4:52 PM; today's 11:00 AM bookable | Deferred: the patient demo is a morning booking and the staff demo an afternoon; aligning the clocks would break the main booking story (B03 books 4:30 today) |
-| Z35 | S69 | Small grey text, no text-size setting, AD dates | Deferred: prototype limit (Large text frames exist in Figma; BS dates are on Date of birth) |
-| Z36 | S70 | Payments empty for the demo patient | Deferred: pay in the demo first (Khalti/eSewa) to show a receipt; frame P12b shows one |
+| Z35 | S69 | Small grey text, no text-size setting, AD dates | Partial: Profile → Large text scales the patient app's type 1.3×, as in Figma's "— large text" frames, and stacks Home's shortcuts. Dates stay AD; BS is on Date of birth |
+| Z36 | S70 | Payments empty for the demo patient | Fixed: she starts with her Aug 12 visit paid with eSewa (ESEWA-47906), dated that day on its receipt; new receipts still start at 48213; a new patient has none (P12c) |
 
 ## Responsive pass
 
