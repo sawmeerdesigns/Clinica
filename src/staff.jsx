@@ -313,7 +313,7 @@ export const arrRow = k => {
   return <button className={`list-item k-row ${S.stHi === k ? 'sel' : ''}`} id={`arr-${k}`} data-act={`st-arr:${k}`}><span className="avatar" aria-hidden="true">{a.ini}</span>
     <span className="dq-t"><span className={`h-s ${past ? 'past' : ''}`}>{a.name}</span>{pid(k) || who ? <span className="st-pid">{[pid(k), who].filter(Boolean).join(' · ')}</span> : null}
       <span className="dq-r">{dname(a.doc)} · {deptName(deptKOf(a.doc)) || person(a.doc)?.dept} · {docOf(a.doc)[0]}</span>
-      <span className="dq-m"><span className={past ? 'past' : 'now'}>{a.time}</span>{sTag(ARR_TAG[st])}</span></span></button>;
+      <span className="dq-m"><span className={past ? 'past' : 'now'}>{a.time}</span></span></span>{sTag(ARR_TAG[st])}</button>;
 };
 
 // ---------- screens ----------
@@ -335,7 +335,7 @@ Object.assign(SCREENS, {
       [h ? 0 : docs.reduce((s, d) => s + repsOf(d.id), 0), 'Reports awaiting review', "Lab reports doctors haven't released"] /* T27: about reports, not patients */, [arrivals().filter(k => arrSt(k) === 'notarrived').length, 'Not yet arrived', 'Booked, not checked in']];
     return sPage(<>{sHead('Today', 'Aug 28, 2026 · City Hospital')}
       <div className="st-stats">{stats.map(([v, l, c]) => <div key={l} className="st-stat"><p className="k-h2">{v}</p><p className="st-sl">{l}</p><p className="dr-body">{c}</p></div>)}</div>
-      <section className={`stack8 ${h ? 'st-grow' : ''}`}><div className="st-hd"><h2 className="dr-h1" style={{ fontSize: 20, lineHeight: '24px' }}>Doctors on duty</h2>{readOnly() ? null : <a href="#" className="st-a" data-act="st-go:sdocs">View all doctors</a>}</div>
+      <section className={`stack16 ${h ? 'st-grow' : ''}`}><div className="st-hd"><h2 className="st-sec">Doctors on duty</h2>{readOnly() ? null : <a href="#" className="st-a" data-act="st-go:sdocs">View all doctors</a>}</div>
         {h ? sEmpty('icon-event-available-tertiary-32', 'No doctors on duty', 'Public holiday — check back tomorrow.')
           : <div className="st-rows">{sepJoin(on.map(d => <Row className={`list-item st-dr${readOnly() ? ' static' : ''}`} data-act={readOnly() ? undefined : `st-doc:${d.id}`}><span className="avatar" aria-hidden="true">{d.ini}</span>
             <span className="dq-t"><span className="st-nm">{d.name}</span><span className="dr-body">{d.dept} · {docOf(d.id)[0]}</span></span>
@@ -502,7 +502,7 @@ Object.assign(SCREENS, {
       : all.length ? `Aug 28, 2026 · ${all.length} patients across the hospital` : 'Aug 28, 2026 · Nothing booked yet';
     const st = chip('status', fLabel('status', 'Status'), (S.stF.status || []).length,
       () => checks('status', Object.values(ARR_TAG).map(([l]) => [l, all.filter(k => ARR_TAG[arrSt(k)][0] === l).length]), 240, true));
-    return sPage(<>{sHead("Today's arrivals", sub, <>{sSearch('Search name, phone, CH- ID or doctor')}{st}<button className="btn primary l hug" data-act="st-go:swalk">{img('icon-add-white-24', 24)}Register a walk-in</button></>)}
+    return sPage(<>{sHead("Today's arrivals", sub, <>{sSearch('Search patients or doctors')}{st}<button className="btn primary l hug" data-act="st-go:swalk">{img('icon-add-white-24', 24)}Register a walk-in</button></>)}
       {all.length ? <div className="st-rows">{sepJoin(list.map(x => arrRow(x.k)))}</div>
         : sEmpty('icon-event-available-tertiary-32', 'No arrivals today', 'Booked patients and walk-ins will show up here.')}</>, 'st-arr');
   },

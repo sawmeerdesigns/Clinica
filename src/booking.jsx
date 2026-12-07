@@ -122,8 +122,9 @@ export const callBtn = size => <a className={`btn secondary ${size}`} href="tel:
 export function apptCard(a, link = false) { // link: true for S.appt, or the data-act of another visit
   const d = DOCTORS[a.doc], T = link ? 'button' : 'div';
   return <T className="card appt" data-act={link ? (link === true ? 'appt:today' : link) : undefined}>
-    <span className="avatar l" aria-hidden="true">{d.ini}</span>
-    <span className="appt-t"><span className="h-s">{d.name}</span><span className="when">{when(a.day, a.time)}</span><span className="where">{d.opd}, {tr('City Hospital')}</span></span>
+    {/* The OPD slip: the room is the token the patient carries, so it sits on the stub */}
+    <span className="stub"><small>OPD</small><b>{d.opd.replace('OPD ', '')}</b></span>
+    <span className="appt-t"><span className="h-s">{d.name}</span><span className="when">{when(a.day, a.time)}</span><span className="where">{tr('City Hospital')}</span></span>
     {link ? <img src={`${A}icon-chevron-right.svg`} width="20" height="20" alt="" /> : null}
   </T>;
 }
