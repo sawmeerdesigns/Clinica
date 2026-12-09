@@ -18,7 +18,7 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 - Accept: new screenshots from today's app replace the "after" images in the case-study artifact.
 
 ### T-009 Figma and case study for the multi-hospital screens
-- Priority: medium. Figma done 2026-12-09: page "Multi-hospital — synced with app" (node 773:152), 27 frames; refreshed after QA fixes. Case study still to do. Figma must follow the app (D-001): MH01–MH10, D02w, PA01–PA07, MS01, RC01, HR02c, T02h. One Figma agent at a time (D-004).
+- Priority: medium. Figma done 2026-12-09: page "Multi-hospital — synced with app" (node 773:152), 27 frames; refreshed after QA fixes. Case study done 2026-12-09: new section 17 "Scaling to a Hospital Network" (app screenshots), decision 10 revised for D-011, sections renumbered to 20. Figma must follow the app (D-001): MH01–MH10, D02w, PA01–PA07, MS01, RC01, HR02c, T02h. One Figma agent at a time (D-004).
 
 ### T-010 Doctor Dashboard (desktop) workspace switcher
 - Priority: low. The phone app has it (D02w); `desk.jsx` doesn't (I-010).

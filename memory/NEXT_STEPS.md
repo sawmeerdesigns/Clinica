@@ -8,7 +8,6 @@ _For the next agent. Written 2026-12-09 at the end of session 002. Verify agains
 - **Demo sign-ins:** platform admin `CL-PA-01` / `clinica` (README table).
 
 ## 2. Then
-- T-009 case study for the new screens (Figma is done: node 773:152).
 - I-011 QA leftovers, if the user wants them.
 - I-009 Nepali review of new strings. T-010 desktop workspace switcher.
 
