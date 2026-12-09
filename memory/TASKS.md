@@ -6,7 +6,7 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 ## In progress
 
 ### T-008 Multi-hospital platform (spec + 30 patient problems)
-- Priority: high. Status: built on `feat/multi-hospital`, PR open, awaiting the user's review. Don't merge without the user: `main` deploys production.
+- Priority: high. Status: built on `feat/multi-hospital` (local, not pushed), awaiting the user's review. Don't merge without the user: `main` deploys production.
 - Accept: user reviews the preview deploy; CI green.
 - Follow-ups: T-009, T-010, I-009, I-010.
 

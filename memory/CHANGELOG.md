@@ -3,7 +3,7 @@
 Newest first. Meaningful changes only; per-finding detail is in `../FIXES.md`. Entries before 2026-12-08 are reconstructed from merged PRs (`gh pr list --state all`), not from session reports.
 
 ## 2026-12-09
-- **Multi-hospital platform** on `feat/multi-hospital` (PR, not merged): hospital network, cross-hospital search/compare, per-hospital policies, desk-confirmed requests, wait estimates beside the state (D-011), Reception tokens, platform admin, doctor workspaces. Memory + narrated video committed (`ff33ac1`).
+- **Multi-hospital platform** on `feat/multi-hospital` (local commits, not pushed): hospital network, cross-hospital search/compare, per-hospital policies, desk-confirmed requests, wait estimates beside the state (D-011), Reception tokens, platform admin, doctor workspaces. Memory + narrated video committed (`ff33ac1`).
 
 ## 2026-12-08
 - **Production deployed** `40b6e8e` to Vercel (was the Nov 29 build, missing PRs #12–#14). Check passed on the build first. Vercel project connected to GitHub by the user.

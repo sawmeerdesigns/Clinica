@@ -3,8 +3,8 @@
 _For the next agent. Written 2026-12-09 at the end of session 002. Verify against git before acting._
 
 ## 1. Get the multi-hospital PR reviewed (T-008)
-- **Check first:** `gh pr list` for the `feat/multi-hospital` PR; `gh pr checks`.
-- **Action:** ask the user to try the Vercel preview. Fix what they raise on the branch. Merge only on their OK (merging deploys production, D-010).
+- **Check first:** `git log origin/feat/multi-hospital` (not pushed as of 2026-12-09) and `gh pr list`.
+- **Action:** ask the user: "Push `feat/multi-hospital` and open a PR?" On yes: `git push -u origin feat/multi-hospital`, `gh pr create` (body ends with the Claude Code line). Then they try the Vercel preview. Fix what they raise on the branch. Merge only on their OK (merging deploys production, D-010).
 - **Demo sign-ins:** platform admin `CL-PA-01` / `clinica` (README table).
 
 ## 2. Then
