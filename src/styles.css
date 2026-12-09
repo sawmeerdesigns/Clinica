@@ -103,16 +103,24 @@ body { background: var(--surface-page); }
 .panel select { width: 100%; height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--border-primary); border-radius: var(--radius-large); appearance: none;
   background: var(--surface-page) url(/assets/icon-chevron-down.svg) no-repeat right 10px center / 18px; font: 400 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); color: var(--text-primary); cursor: pointer; }
 .panel select:hover { border-color: var(--border-strong); }
-.panel select:focus-visible, .pn-check input:focus-visible, .pn-tips summary:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.panel select:focus-visible, .pn-check input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .pn-row .btn.s { flex: none; height: 40px; }
 .pn-checks { display: flex; flex-direction: column; margin: -4px 0; }
 .pn-check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: calc(14px * var(--ts, 1)); line-height: calc(20px * var(--ts, 1)); color: var(--text-primary); cursor: pointer; }
 .pn-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--surface-action); cursor: pointer; }
 .pn-check small { display: block; font-size: calc(12px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); color: var(--text-tertiary); }
-.pn-tips { gap: 0; }
-.pn-tips summary { font: 600 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); color: var(--text-action); cursor: pointer; }
-.pn-tips ul { display: flex; flex-direction: column; gap: 8px; padding-left: 18px; margin: 12px 0 0; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-secondary); }
-.pn-tips code { font-size: calc(12px * var(--ts, 1)); background: var(--surface-secondary); padding: 1px 4px; border-radius: var(--radius-small); color: var(--text-primary); }
+/* Test data and tips: a floating pill on the right, opening a card under it */
+.tips-fab { position: fixed; z-index: 11; top: 16px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; }
+.tips-fab summary { list-style: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border: 1px solid var(--border-secondary); border-radius: var(--radius-full);
+  background: var(--surface-page); box-shadow: var(--elevation-overlay); font: 600 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); color: var(--text-action); cursor: pointer; }
+.tips-fab summary::-webkit-details-marker { display: none; }
+.tips-fab summary:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.tips-fab[open] summary { background: var(--surface-action-subtle); }
+.tips-pop { width: 340px; max-height: calc(100dvh - 88px); overflow-y: auto; margin-top: 8px; padding: 16px; border: 1px solid var(--border-secondary); border-radius: var(--radius-xlarge);
+  background: var(--surface-page); box-shadow: var(--elevation-overlay); }
+.tips-pop ul { display: flex; flex-direction: column; gap: 8px; padding-left: 18px; margin: 0; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-secondary); }
+.tips-pop code { font-size: calc(12px * var(--ts, 1)); background: var(--surface-secondary); padding: 1px 4px; border-radius: var(--radius-small); color: var(--text-primary); }
+@media (max-width: 900px) { .tips-fab { top: auto; bottom: 16px; flex-direction: column-reverse; } .tips-pop { margin: 0 0 8px; max-height: calc(100dvh - 88px); } } /* small screens: out of the tabs' way */
 
 @media (max-width: 860px) {
   .shell { padding: 8px 0 24px; gap: 12px; }
@@ -1136,7 +1144,9 @@ body { letter-spacing: -0.016em; caret-color: var(--text-action); }
 /* ---------- Multi-hospital network ---------- */
 .sort-row { display: flex; flex-direction: column; gap: 8px; }
 .sorts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.sorts .chip { flex: none; } /* HIG: 44 px tap target, the base chip height; the row scrolls sideways */
+.sorts { padding: 6px 0; margin: -6px 0; } /* room for the chips' taller tap area inside the scrolling row */
+.sorts .chip { flex: none; height: 32px; padding: 0 12px; position: relative; } /* 32 px to look (user's call), 44 px to tap: */
+.sorts .chip::after { content: ''; position: absolute; inset: -6px 0; }
 .chip[aria-checked="true"] { background: var(--surface-action); border-color: var(--border-action); color: var(--text-on-action); }
 .doc-where { color: var(--text-secondary); }
 .est-line { margin-top: 8px; }
@@ -1149,3 +1159,48 @@ body { letter-spacing: -0.016em; caret-color: var(--text-action); }
 .qa .tile { padding-left: 4px; padding-right: 4px; text-align: center; hyphens: auto; overflow-wrap: anywhere; } /* HIG: keep the 14 px label; a long word wraps with a hyphen instead of shrinking */
 @media (max-width: 600px) { .st-dr[id^="pa-"] { flex-wrap: wrap; row-gap: 8px; } .st-dr[id^="pa-"] .dq-t { flex: 1 0 100%; } } /* QA: Hospitals rows at 390 px */
 .docked .field:focus-within { outline: 2px solid var(--border-focus); outline-offset: 2px; } /* QA: the search field's focus was a 1 px tint */
+/* Field test: a text button for a secondary choice beside a field (Use suggested text) */
+.btn.tertiary { background: transparent; border-color: transparent; color: var(--text-action); padding-left: 0; padding-right: 0; }
+.btn.tertiary:hover { background: transparent; text-decoration: underline; }
+/* Field test: released-report cards. Who (avatar + name/ID) on the left, the state on the right, details under both */
+.list-item.out-card { flex-direction: column; align-items: stretch; gap: 8px; }
+.oc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.oc-who { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.oc-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oc-st { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex-shrink: 0; }
+.oc-row { display: flex; align-items: center; gap: 8px; }
+.oc-who .h-s { overflow-wrap: anywhere; }
+.oc-st .past { font-size: calc(12px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); color: var(--text-tertiary); }
+/* Field test: dashboard date filter, wrapping stat cards, one Patient column (name over ID), check-in times */
+.st-stats.wrap { flex-wrap: wrap; }
+.st-stats.wrap > .st-stat { flex: 1 1 160px; }
+.st-date { display: flex; align-items: center; gap: 8px; }
+.st-date input { height: 40px; padding: 0 12px; border: 1px solid var(--border-primary); border-radius: var(--radius-large); background: var(--surface-primary); font: 400 calc(14px * var(--ts, 1))/1 var(--font); color: var(--text-primary); }
+.st-date input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.nm-col { display: flex; flex-direction: column; min-width: 0; }
+.nm-col .dr-body { font-weight: 400; }
+.st-tr .tertiary { color: var(--text-tertiary); }
+/* Field test: HR calendar */
+.hcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.hcal-wd { padding: 4px 8px; font: 600 calc(12px * var(--ts, 1))/calc(16px * var(--ts, 1)) var(--font); color: var(--text-tertiary); }
+.hcal-c { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 96px; padding: 8px; border: 1px solid var(--border-secondary); border-radius: var(--radius-medium);
+  background: var(--surface-primary); text-align: left; cursor: pointer; font: inherit; min-width: 0; }
+.hcal-c:hover { background: var(--surface-secondary); }
+.hcal-c.sel { border-color: var(--border-action); box-shadow: inset 0 0 0 1px var(--border-action); }
+.hcal-c:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.hcal-n { font: 600 calc(13px * var(--ts, 1))/calc(18px * var(--ts, 1)) var(--font); color: var(--text-primary); }
+.hcal-c.today .hcal-n { color: var(--text-action); }
+.hcal-e { display: block; padding: 2px 6px; border-radius: var(--radius-small); font-size: calc(11px * var(--ts, 1)); line-height: calc(15px * var(--ts, 1)); color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-secondary); }
+.hcal-e.leave { background: var(--surface-warning, var(--surface-secondary)); }
+.hcal-e.pending { background: var(--surface-info, var(--surface-secondary)); }
+.hcal-e.absent { background: var(--surface-error, var(--surface-secondary)); }
+.hcal-e.start { background: var(--surface-success, var(--surface-secondary)); }
+.hcal-more { font-size: calc(11px * var(--ts, 1)); color: var(--text-tertiary); }
+.ck-at { font-weight: 400; color: var(--text-secondary); }
+.out-card > .oc-col .now { font: 600 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); color: var(--text-action); }
+.out-card > .oc-col .past { font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--text-secondary); }
+.out-card > .oc-col .dq-r { font-size: calc(14px * var(--ts, 1)); line-height: calc(20px * var(--ts, 1)); color: var(--text-primary); }
+/* Field test 2: leave-request history, one padded row per decision */
+.st-hist { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+.st-hist > img { flex: none; margin-top: 1px; }

@@ -197,9 +197,9 @@ export const csheet = (title, body, primary, secondary) => <>
     <div className="cs-acts">{primary}{secondary}</div>
   </div><div className="sheet-home"></div></>;
 
-// Sign-out confirmation for every role. Reversible, so Brand, not red. Centred on the desktop apps (.phone.desk).
+// Sign-out confirmation for every role, centred on the desktop apps (.phone.desk). Field test: red, so it reads as leaving.
 export const signoutSheet = (body, act) => csheet('Sign out of Clinica?', body,
-  btn(<><img src={`${A}icon-check-white-14.svg`} width="14" height="14" alt="" />{tr('Sign out')}</>, act), btn('Cancel', 'sheet-close', { kind: 'secondary' }));
+  btn(tr('Sign out'), act, { kind: 'destructive' }), btn('Cancel', 'sheet-close', { kind: 'secondary' }));
 
 // Run 6 Y10: on a phone more than one person uses, the visit says whose it is.
 const whose = () => family().length > 1 ? S.first : null;
@@ -669,7 +669,7 @@ FLOW.push(
     ['P11', "Enter Ramesh's PIN", 'From 07 — switching to Ramesh', "Switching person asks for that person's Clinica PIN. The keypad opens their Home — not Health, which a shared Enter PIN screen would have done. Ramesh's demo PIN is 1961.", () => ({ screen: 'pfpin', stack: [...PF, 'pfswitch'], switchTo: 1, pinEntry: '19' })],
   ]],
   ['Profile — sheets and states', [
-    ['P08', 'Sign out', 'From 01 — Sign out', 'Reversible with one SMS code, so the confirm is Brand, not red.', () => ({ screen: 'pf', sheet: 'signout' })],
+    ['P08', 'Sign out', 'From 01 — Sign out', 'Asks first. The confirm is red, so it reads as leaving (field test).', () => ({ screen: 'pf', sheet: 'signout' })],
     ['P09', 'Notifications off', 'Replaces 04 when the phone blocks Clinica', 'Every switch disabled but keeping its value, with the reason and the way to fix it. SMS still arrives.', () => ({ screen: 'pfnotif', stack: PF, notifOff: true })],
     ['P10', 'Close account', 'From 01 — Close account', 'Cannot be undone, so red. Honest about what is not deleted: the clinic keeps medical records by law, and the patient can ask for a copy.', () => ({ screen: 'pf', sheet: 'close' })],
   ]],

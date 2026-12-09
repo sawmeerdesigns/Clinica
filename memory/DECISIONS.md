@@ -67,3 +67,11 @@ Product and UX decisions from the usability runs are in `../FIXES.md` ("Decision
 ### D-013 Policy-driven booking rules per hospital
 - Date: 2026-12-09. Status: active.
 - Decision: fee (`feeOf`), closed days (`offOn`), confirmation (`instant`/`desk`), cancellation text, late window (`lateHrs`) and partial refund (`refund`) live on the hospital and are shown on Review before booking. A desk-confirmed booking is a "Request sent" until confirmed (the prototype confirms after 8 s). A visit the hospital moves is always fully refundable.
+
+### D-014 Field test 1 changes that reverse earlier calls
+- Date: 2026-12-09. Status: active. Source: the first real-person test (FIXES.md FT01–FT13).
+- Sign-out confirm is red (destructive) in every app; supersedes "reversible, so Brand, not red".
+- A wallet payment is asked on Review, before the booking is made (Pay or Pay later both book); supersedes "book first, then hand off to the wallet on Confirmed".
+- Review booking no longer shows the Confirmation row; how a hospital confirms is on its page, Compare and the Request sent screen.
+- Sort chips are 32 px tall with a 44 px tap area (the user's call, 2026-12-09).
+- The doctor's own queue (phone and desktop) says "With you"; Reception and admin keep "With doctor" (field test 2, FT16).

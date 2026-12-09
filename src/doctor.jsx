@@ -43,7 +43,7 @@ export const drWords = () => S.drRel.comment.trim(); // what the patient will re
 export const drComment = (r, k) => <div className="field-wrap"><label className="dr-label" htmlFor="d-comment">Comment for {r.first}</label>
   <div className="field textarea"><textarea id="d-comment" value={S.drRel.comment} placeholder={S.drRel.choice ? `Write what ${r.first} should know` : 'Choose what the patient should see first'}
     onChange={e => { S.drRel.comment = e.target.value; S.drRel.edited = true; paint(); }} /></div>
-  {S.drRel.choice && !S.drRel.comment.trim() ? <div>{btn('Use suggested text', 'd-usecomment', { size: 'l', kind: 'secondary hug' })}</div> : null}{/* after review: nothing pre-written; the suggestion is a choice */}
+  {S.drRel.choice && !S.drRel.comment.trim() ? <div>{btn('Use suggested text', 'd-usecomment', { size: 'l', kind: 'tertiary hug' })}</div> : null}{/* Field test: a text button, not an outline one */}{/* after review: nothing pre-written; the suggestion is a choice */}
   {S.drRel.choice && drWords() ? drPreview(r) : null}</div>;
 // Run 6 Y25: what the patient's report page will show once released, as she'll see it.
 export const drPreview = r => <div className="stack8 dr-preview">{lbl(`What ${r.first} will see`)}<div className="card neutral stack8">
@@ -84,7 +84,7 @@ function drExtra() {
 }
 export const drTime = id => id === 'as' ? S.appt.time : DR_PATIENTS[id].time;
 export const drBusy = () => drToday().find(id => drStatus(id) === 'with' && id !== S.dp); // Run 6 Y04: someone else still with the doctor
-export const DR_TAG = { done: ['Completed', 'neutral'], with: ['With doctor', 'success'], waiting: ['Waiting', 'warn'], notarrived: ['Not arrived', 'error'] };
+export const DR_TAG = { done: ['Completed', 'neutral'], with: ['With you', 'success'] /* field test 2: the doctor's own queue says you */, waiting: ['Waiting', 'warn'], notarrived: ['Not arrived', 'error'] };
 export const drPid = id => DR_PATIENTS[id].info.split(' · ').pop(); // the clinic's patient ID, the last part of info
 
 // What the patient app shows for a report once the doctor has released it.
@@ -162,8 +162,9 @@ export const drChip = (key, name, opts, cur, act) => {
     {S.drMenu === key ? <div className="st-dd" role="menu">{opts.map(([v, l]) => <button key={v} className="st-opt r" role="menuitemradio" aria-checked={sel[0] === v} data-act={`${act}:${v}`}><span>{l}</span><span className="ring"></span></button>)}</div> : null}</div></div>;
 };
 // Status filter: only the statuses someone has today, so it never comes up empty. A status that empties out falls back to All.
-export const drStatusOpts = ids => [['all', 'All'], ...['done', 'with', 'waiting', 'notarrived'].filter(st => ids.some(id => drStatus(id) === st)).map(st => [st, DR_TAG[st][0]])];
-export const drShown = ids => drStatusOpts(ids).some(o => o[0] === S.drFilt) && S.drFilt !== 'all' ? ids.filter(id => drStatus(id) === S.drFilt) : ids;
+export const drStatusOpts = ids => [['all', 'All'], ...['with', 'waiting', 'notarrived', 'done'].filter(st => ids.some(id => drStatus(id) === st)).map(st => [st, DR_TAG[st][0]])];
+const DR_ORDER = { with: 0, waiting: 1, notarrived: 2, done: 3 }; // field test 2: who's with you first, completed last; booked time within each
+export const drShown = ids => (drStatusOpts(ids).some(o => o[0] === S.drFilt) && S.drFilt !== 'all' ? ids.filter(id => drStatus(id) === S.drFilt) : ids).slice().sort((a, b) => DR_ORDER[drStatus(a)] - DR_ORDER[drStatus(b)]);
 // The queue can't update offline: the progress stays (it's what was last loaded), the list doesn't.
 export const drOffline = () => empty('icon-wifi-off-28.svg', "You're offline", "Today's queue can't update right now. Reconnect to see new check-ins.", btn('Try again', 'd-retry', { size: 'l' }));
 
@@ -258,7 +259,7 @@ export const drNoteHint = id => DR_DRAFTS[id]?.note || '';
 export const drNoteOf = d => d.note.trim();
 export const drNoteField = (d, id, fid) => <div className="field-wrap"><label className="dr-label" htmlFor={fid}>Doctor's note</label>
   <div className="field textarea"><textarea id={fid} value={d.note} placeholder="What should the patient know?" onChange={e => { d.note = e.target.value; paint(); }} /></div>
-  {drNoteHint(id) && !d.note.trim() ? <div>{btn('Use suggested note', 'd-usenote', { size: 'l', kind: 'secondary hug' })}</div> : null}</div>;
+  {drNoteHint(id) && !d.note.trim() ? <div>{btn('Use suggested note', 'd-usenote', { size: 'l', kind: 'tertiary hug' })}</div> : null}</div>;
 export const drMedList = d => <><p className="dr-label">Medicines</p>{d.meds.length ? d.meds.map(drMedEdit) : <p className="dr-body tertiary">No medicines yet.</p>}
   <button className="btn secondary l" data-act="d-addmed">{d.meds.length ? 'Add another medicine' : 'Add a medicine'}</button></>; // Y26
 // R24: the follow-up's real date shows while choosing.
@@ -271,14 +272,16 @@ export const draftCue = msg => <div role="status">{support(msg, '', 'icon-check-
 // F05/V17: the same drug listed twice, whatever the strength ("Paracetamol 500 mg" and "Paracetamol 650 mg").
 export const drDupes = meds => { const k = m => m.name.replace(/\s*\d.*$/, '').trim().toLowerCase(), ks = meds.map(k);
   return [...new Set(ks.filter((x, i) => ks.indexOf(x) !== i))].map(x => meds[ks.indexOf(x)].name.replace(/\s*\d.*$/, '').trim()); };
+// Field test: a report card — avatar beside the name and ID on the left, the state on the right, the details under both.
+export const repCard = (p, id, right, body) => <><span className="oc-top"><span className="oc-who"><span className="avatar" aria-hidden="true">{p.ini}</span><span className="oc-col"><span className="h-s">{p.name}</span><span className="dq-id">{id}</span></span></span>
+  <span className="oc-st">{right}</span></span>{body}</>;
 // F24/R20/T11/W07: today's released reports — who released each one and when.
 export const drOutList = (cls = '') => S.drOut.length ? <><div className="inset" style={{ paddingTop: 12 }}><p className="dr-label">Released today</p></div>
   <div className="list">{sepJoin(S.drOut.map(o => { const r = DR_REPORTS[o.k], p = DR_PATIENTS[r.pid];
-    return <div className={`list-item static ${cls}`}><span className="avatar" aria-hidden="true">{p.ini}</span>
-      <span className="dq-t"><span className="h-s">{p.name}</span><span className="dq-id">{drPid(r.pid)}</span><span className="dq-r">{r.test}</span>
-        <span className="dq-m"><span className="past">{o.back ? 'Taken back' : 'Released'} by {o.by} at {o.at}</span>{tag(o.back ? 'Taken back' : o.follow ? 'Follow-up asked' : 'Released', `${o.back ? 'neutral' : o.follow ? 'warn' : 'success'} s12`)}</span>
-        {!o.back && o.words ? <span className="dr-body tertiary">They see: “{o.words}”</span> : null}{/* Run 7 */}
-        {o.back ? null : <span>{btn('Take back', `d-retract:${o.k}`, { size: 'l', kind: 'secondary hug' })}</span>}</span></div>; }))}</div></> : null; // Take back sits under the line, so "Released by…" keeps its width
+    return <div className={`list-item static out-card ${cls}`}>{repCard(p, drPid(r.pid), tag(o.back ? 'Taken back' : o.follow ? 'Follow-up asked' : 'Released', `${o.back ? 'neutral' : o.follow ? 'warn' : 'success'} s12`), <>
+      <span className="oc-col"><span className="dq-r">{r.test}</span><span className="past">{o.back ? 'Taken back' : 'Released'} by {o.by} at {o.at}</span></span>
+      {!o.back && o.words ? <span className="dr-body tertiary">They see: “{o.words}”</span> : null}{/* Run 7 */}
+      {o.back ? null : <span>{btn('Take back', `d-retract:${o.k}`, { size: 'l', kind: 'secondary hug' })}</span>}</>)}</div>; }))}</div></> : null;
 
 // ---------- screens ----------
 // Multi-hospital (spec §3B): one doctor, a workspace per hospital. Each hospital's patients and records stay in its own workspace;
@@ -392,9 +395,8 @@ Object.assign(SCREENS, {
         <p className="dr-body">Patients can't see a report until you release it, with your own comment.</p></div></div></div>
       {ids.length ? <div className="inset"><p className="dr-label">Pending</p></div> : null}
       <div className="list">{sepJoin(ids.map(k => { const r = DR_REPORTS[k], p = DR_PATIENTS[r.pid];
-        return <button className="list-item" data-act={`d-report:${k}`}><span className="avatar" aria-hidden="true">{p.ini}</span>
-          <span className="dq-t"><span className="h-s">{p.name}</span><span className="dq-id">{drPid(r.pid)}</span><span className="dq-r">{r.test}</span><span className="dq-m"><span className="now">{r.date}</span>{tag('Needs review', 'warn s12')}</span></span>
-          {drChev}</button>; }))}</div>
+        return <button className="list-item out-card" data-act={`d-report:${k}`}>{repCard(p, drPid(r.pid), <span className="oc-row">{tag('Needs review', 'warn s12')}{drChev}</span>,
+          <span className="oc-col"><span className="dq-r">{r.test}</span><span className="now">{r.date}</span></span>)}</button>; }))}</div>
       {drOutList()}
     </div>, { bar: drBar('Reports to release'), nav: 'Reports' });
   },
@@ -532,7 +534,7 @@ Object.assign(ACTIONS, {
     S.drLab = k; if (S.app === 'desk') { S.kView = 'lab'; return render(); } go('dlab'); },
   // F24/R20/T25: the patient's history, from her report. The desktop shows it in the Queue's detail pane; Reports keeps its place.
   'd-hist': id => { S.dp = id; S.drHistDoc = 'all';
-    if (S.app === 'desk') { Object.assign(S, { screen: 'kqueue', stack: [], kSel: id, kView: 'history' }); return render(); }
+    if (S.app === 'desk') { Object.assign(S, S.screen === 'kreports' ? { kSel: id, kView: 'history', kRepHist: true, kHistFrom: 'report' } : { screen: 'kqueue', stack: [], kSel: id, kView: 'history' }); return render(); } // Field test: from Reports it stays on Reports
     go('dhistory'); },
   'd-addmed': () => { S.drMed = {}; ACTIONS['d-medform'](); },
   'd-medform': () => { if (S.app === 'desk') { S.dp = S.kSel; S.sheet = 'draddmed'; return render(); } go('daddmed'); },
@@ -701,5 +703,5 @@ later(() => FLOW.push(['Doctor app', [ // the presets read DR_DRAFTS, ready only
   ['D04f', 'Complete visit — review', 'Complete visit', 'Completing asks first: the note, each medicine with its dose and quantity, and the follow-up as a date. The same drug listed twice is flagged (F05/V17/R24).',
     DW({ screen: 'dvisit', stack: ['dqueue'], dp: 'nt', sheet: 'drdone', drDraft: { note: '', follow: '2w', followDate: '', meds: [...DR_DRAFTS.nt.meds,
       { name: 'Paracetamol 650 mg', for: 'For fever', how: '1 tablet, twice a day', dur: 'For 3 days', qty: '6 tablets' }] } })],
-  ['D07c', 'Sign out', 'Sign out', 'Asks first. Reversible, so Brand, not red.', DW({ screen: 'dprofile', sheet: 'drsignout' })],
+  ['D07c', 'Sign out', 'Sign out', 'Asks first. The confirm is red (field test).', DW({ screen: 'dprofile', sheet: 'drsignout' })],
 ]]), ORDER.doctor);

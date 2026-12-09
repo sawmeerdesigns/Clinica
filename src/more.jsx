@@ -272,7 +272,7 @@ OVERLAY.sys = () => {
   <div className="as" role="dialog" aria-modal="true" aria-label={sysTr(p.title)}>
     <div className="as-group"><div className="as-msg"><p className="as-t">{sysTr(p.title)}</p><p>{sysTr(p.sub)}</p></div>
       <a className="as-btn" {...link}>{sysTr(p.confirm)}</a></div>
-    <button className="as-btn as-cancel" data-act="sheet-close">{tr(p.act === 'pay-ok' ? 'Pay later' : 'Cancel')}</button>{/* Run 6 Y26: not "रद्द", which also cancels a visit */}
+    <button className="as-btn as-cancel" data-act={p.act === 'pay-ok' ? 'pay-later' : 'sheet-close'}>{tr(p.act === 'pay-ok' ? 'Pay later' : 'Cancel')}</button>{/* Run 6 Y26: not "रद्द", which also cancels a visit */}
   </div></>;
 };
 export const SYSP = (title, sub, confirm) => () => ({ screen: 'home', sheet: 'sys', sys: { title, sub, confirm, href: '#' } });
