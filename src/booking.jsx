@@ -258,7 +258,7 @@ Object.assign(SCREENS, {
         {st !== 'walkin' ? <div className="inset"><div className="qa">
           <button className="tile" data-act="go:finddoctor"><img src={`${A}qa-book.svg`} width="28" height="28" alt="" />{tr('Book a visit')}</button>
           <button className="tile" data-act="health-go:hlabs"><img src={`${A}qa-lab.svg`} width="28" height="28" alt="" />{tr('Lab reports')}</button>
-          <button className="tile" data-act="health-go:hrx"><img src={`${A}qa-rx.svg`} width="28" height="28" alt="" />{tr('Prescriptions')}</button>
+          <button className="tile" data-act="health-go:hrx"><img src={`${A}qa-rx.svg`} width="28" height="28" alt="" />{tr('Prescriptions').replace('Prescriptions', 'Prescrip\u00ADtions')}</button>{/* HIG: soft hyphen, so the 14 px label breaks cleanly in a narrow tile */}
           <button className="tile" data-act="hospitals"><img src={`${A}qa-hospital.svg`} width="28" height="28" alt="" />{tr('Hospitals')}</button>
         </div></div> : null}
         {st === 'default' && !S.healthEmpty && !homeLocked() ? <div><div className="inset">{label('Recent')}</div><div className="list">
