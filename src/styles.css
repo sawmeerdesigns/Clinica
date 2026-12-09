@@ -1148,3 +1148,4 @@ body { letter-spacing: -0.016em; caret-color: var(--text-action); }
 .cmp-row { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border-secondary, var(--border-primary)); }
 .qa .tile { padding-left: 4px; padding-right: 4px; font-size: calc(13px * var(--ts, 1)); letter-spacing: -0.2px; } /* QA: four tiles; 'Prescriptions' fits at 13 px */
 @media (max-width: 600px) { .st-dr[id^="pa-"] { flex-wrap: wrap; row-gap: 8px; } .st-dr[id^="pa-"] .dq-t { flex: 1 0 100%; } } /* QA: Hospitals rows at 390 px */
+.docked .field:focus-within { outline: 2px solid var(--border-focus); outline-offset: 2px; } /* QA: the search field's focus was a 1 px tint */

@@ -55,9 +55,9 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   // ---- Booking flow ----
   await p.evaluate(() => jumpTo('09')); await p.click('text=Anisha Sharma');
   assert(await p.isVisible('text=Your next appointment'), 'choosing yourself → Home (B01)');
-  await p.click('.qa >> text=Book a visit'); assert(await p.isVisible('text=6 doctors at 3 hospitals'), 'Find doctor across hospitals (B02)');
+  await p.click('.qa >> text=Book a visit'); assert(await p.isVisible('text=5 doctors at 3 hospitals'), 'Find doctor across hospitals (B02)');
   await p.fill('#q', 'ramesh'); assert(await p.isVisible('text=1 doctor at City Hospital'), 'search filters doctors');
-  await p.click('[data-act="clear-q"]'); assert(await p.isVisible('text=6 doctors at 3 hospitals'), 'clear search');
+  await p.click('[data-act="clear-q"]'); assert(await p.isVisible('text=5 doctors at 3 hospitals'), 'clear search');
   await p.click('.specs >> text=Cardiology'); assert(await p.isVisible('#phone >> text=2 doctors at 2 hospitals') && await p.isVisible('[data-act="doctor:sk"]') && await p.isVisible('[data-act="doctor:am"]'), "Cardiology: Dr. Suman KC and Lakeside's Dr. Malla, rows open (SB08, multi-hospital)");
   await p.fill('#q', 'fever'); assert(await p.isVisible('#phone >> text=Fever is usually seen in General medicine.') && !(await p.isVisible('.specs')), 'condition search explains itself (SB06)');
   await p.fill('#q', 'eye'); assert(await p.isVisible('#phone >> text=Eye is usually seen in Ophthalmology.') && await p.isVisible('[data-act="doctor:sb"]'), 'eye search finds the network eye doctor (SB07, multi-hospital)');
@@ -309,7 +309,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.click('[data-act="fd-today"]'); await p.click('.radio-row:has-text("Female")');
   assert(await P('text=Show 1 doctor'), 'the count before applying (SB12)'); await p.click('#phone >> text=Show 1 doctor');
   assert(await P('text=Available today · Female doctor') && await P('text=Dr. Priya Sharma') && !(await P('text=Dr. Ramesh Shrestha')), 'filtered, and says so (SB13)');
-  await p.click('.filt-row >> text=Clear'); assert(await P('text=6 doctors at 3 hospitals'), 'clear filters');
+  await p.click('.filt-row >> text=Clear'); assert(await P('text=5 doctors at 3 hospitals'), 'clear filters');
   await p.click('[data-act="doctor:ps"]'); await p.click('[aria-label="Save doctor"]'); assert(await p.getAttribute('[data-act="fav:ps"] img', 'src') === 'assets/icon-heart-filled.svg', 'saved: a filled heart (SB14)');
   await p.click('[aria-label=Back]'); assert(await P('.sec-label:text-is("Saved")'), 'saved doctors on top (SB15)');
   // reschedule: the time was taken meanwhile
@@ -920,6 +920,13 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.keyboard.press('Escape'); assert(await p.evaluate(() => !S.sheet), 'QA: Escape closes a sheet');
   await p.evaluate(() => { S.payments.unshift({ ref: 'QA-1', how: 'eSewa', fee: 1000, h: 'lk', doc: 'Dr. Rajan Pokharel', day: 1, time: '10:00 AM', for: S.fullName }); S.rcpt = 0; S.app = 'patient'; S.screen = 'pfrcpt'; S.sheet = null; render(); });
   assert(await P('text=NPR 1,000') && await P('text=Lakeside Medical Centre, Jhamsikhel'), 'QA: the receipt shows the fee paid and the hospital paid');
+  // QA round 2
+  await J('B02'); await p.fill('#q', 'hillview dental'); assert(await P('[data-act="doctor:nt"]') && !(await P('[data-act="doctor:sb"]')), 'QA2: a condition plus a hospital narrows to that hospital');
+  await p.fill('#q', 'chest pain'); assert(await P('[data-act="doctor:sk"]'), 'QA2: chest pain still lists cardiologists');
+  await J('SH02'); assert(await P('text=/Expect to be seen around \\d+:\\d+ (AM|PM)/'), 'QA2: a late estimate is anchored to a time');
+  await J('B04'); await p.evaluate(() => { S.doc = 'ag'; S.day = 2; S.time = '10:00 AM'; S.bookFor = 'Ramesh Sharma'; render(); }); assert(await P('text=Paediatrics sees children up to 16'), 'QA2: an adult booking Paediatrics is told');
+  await p.evaluate(() => { S.bookFor = null; render(); });
+  await J('HR02'); await p.click('#phone >> text=Edit'); await p.click('#phone >> text=Save changes'); assert(await has("Maya Tuladhar's record saved."), 'QA2: a seed record with no phone can be edited and saved');
   await J('D02w'); assert(await P('text=No clinic here today') && await P('text=never clash'), 'D02w: doctor workspace at a second hospital');
   // Responsive pass: no frame scrolls the page sideways at tablet or phone width (tables scroll inside themselves)
   for (const w of [900, 390]) { const q = await b.newPage({ viewport: { width: w, height: 900 } }); q.on('pageerror', e => errs.push(e.message)); await q.goto(process.env.URL || 'http://localhost:5173'); await q.waitForTimeout(600);

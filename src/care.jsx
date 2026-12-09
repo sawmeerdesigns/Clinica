@@ -203,6 +203,8 @@ export const signoutSheet = (body, act) => csheet('Sign out of Clinica?', body,
 
 // Run 6 Y10: on a phone more than one person uses, the visit says whose it is.
 const whose = () => family().length > 1 ? S.first : null;
+// QA: the payment records of a visit (matched by doctor, day and time as they were when paid or last moved).
+const payOf = a => { const n = DOCTORS[a.doc].name, ys = S.payments.filter(y => y.doc === n && y.day === a.day && y.time === a.time); return ys.length ? ys : null; };
 const forRow = () => whose() ? [row('icon-person.svg', 'Booking for', S.fullName)] : [];
 // Multi-hospital (rule 12): a paid visit's refund follows its hospital's policy. "Now" on the patient's phone is 9:41 AM.
 // A visit the hospital moved is always refunded in full.
@@ -441,7 +443,7 @@ Object.assign(SCREENS, {
     <div className="inset"><p className="body-s">{tr("Your Clinica PIN isn't your phone's PIN. On a shared phone, it's the one thing only you know.")}</p></div></>),
 
   // T05/W02: fees paid in the app, each with its receipt. The wallet is mocked, so the receipt references are made up.
-  pfpay: () => frame('Payments', S.payments.length ? sect('Paid in the app', list(S.payments.map((x, i) => listItem('lt-fee.svg', ne() ? `NPR ${(x.fee ?? FEE).toLocaleString('en-IN')}, ${x.how} बाट · रसिद ${x.ref}` : `NPR ${(x.fee ?? FEE).toLocaleString('en-IN')} with ${x.how} · Receipt ${x.ref}`, // QA: the fee that was paid // Phase 8
+  pfpay: () => frame('Payments', S.payments.length ? sect('Paid in the app', list(S.payments.map((x, i) => listItem('lt-fee.svg', ne() ? `NPR ${(x.fee ?? FEE).toLocaleString('en-IN')}, ${x.how} बाट · रसिद ${x.ref}` : `NPR ${(x.fee ?? FEE).toLocaleString('en-IN')} with ${x.how} · Receipt ${x.ref}${x.refund != null ? ` · Cancelled, NPR ${x.refund.toLocaleString('en-IN')} refunded` : ''}`, // QA: the fee that was paid // Phase 8
       ne() ? `${x.doc}, ${nd(x.on || when(x.day, x.time))}${x.for !== S.fullName ? ` · ${x.for} का लागि` : ''}` : `${x.doc}, ${x.on || when(x.day, x.time)}${x.for !== S.fullName ? ` · for ${x.for}` : ''}`, `pf-rcpt:${i}`))))
     : centred(empty('icon-info-secondary-28.svg', 'No payments yet', 'Fees you pay in the app show here, with their receipt. Fees paid at reception are on the receipt they give you.'))),
 
@@ -533,6 +535,7 @@ Object.assign(ACTIONS, {
       if (S.vOpen == null) { S.careEmpty = true; S.cal.appt = false; if (S.homeState === 'moved') S.homeState = 'default'; } else S.more = S.more.filter((_, i) => i !== S.vOpen);
       Object.assign(S, { vOpen: null, sheet: null, stack: [], screen: 'care' });
       const back = w && refundOf(a).back; // multi-hospital: what comes back follows the hospital's policy
+      if (w) payOf(a)?.forEach(y => { y.refund = back; }); // QA: Payments shows the refund
       toast(ne() ? `${day ? nd(day) : `आज ${nd(a.time)}`} को तपाईंको भेट रद्द भयो।${back ? ` NPR ${back.toLocaleString('en-IN')} तपाईंको ${w} वालेटमा फर्किँदैछ।` : ''}` // Phase 8
         : `Your visit ${day ? `on ${day}` : `today at ${a.time}`} is cancelled.${back ? ` NPR ${back.toLocaleString('en-IN')} is going back to your ${w} wallet.` : ''}`);
       return render();
@@ -561,9 +564,11 @@ Object.assign(ACTIONS, {
     }
     const from = key === 'fu' ? `${S.followup.day}, ${S.followup.time} slot` : a.day === 0 ? `slot today at ${a.time}` : `${dayName(a.day)}, ${a.time} slot`; // Run 7: with the time, so a same-day move is clear
     const stale = S.cal[key] ? (key === 'fu' ? `${S.followup.day}, ${S.followup.time}` : when(a.day, a.time).replace(/^T(oday|omorrow)/, 't$1')) : null;
+    const paid = key !== 'fu' && payOf(a); // QA: Payments follows the visit (found before the visit changes)
     if (key === 'fu') S.followup = { day: `${x.wd}, ${x.date}`, time: S.rsTime, iso: FOLLOW_DAYS[x.i][3] }; // F20
     else if (S.vOpen != null) { takeSlot(a.doc, x.i, S.rsTime); Object.assign(a, { day: x.i, time: S.rsTime }); } // Run 6 Y02: another visit moves on its own
     else { takeSlot(a.doc, x.i, S.rsTime); S.appt = { ...a, day: x.i, time: S.rsTime }; S.visitDay = 'booked'; }
+    paid && paid.forEach(y => Object.assign(y, { day: x.i, time: S.rsTime, on: null }));
     S.cal[key] = false; S.moved = { key, from, stale };
     toast(ne() ? `भेट ${nd(x.wd)}, ${nd(S.rsTime)} मा सारियो।` : `Visit moved to ${x.wd}, ${S.rsTime}.`); // W03: announced once, by the shared toast
     S.screen = 'cmoved'; render(); // replaces the picker, so Back returns to the appointment

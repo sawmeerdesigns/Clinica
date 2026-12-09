@@ -831,6 +831,12 @@ export function Phone() {
     phoneListeners.click.forEach(f => f(e));
   };
   const onKeyDown = e => {
+    const r = /^Arrow(Left|Right|Up|Down)$/.test(e.key) && e.target.closest?.('[role=radio]'), g = r && r.closest('[role=radiogroup]');
+    if (g) { // QA: arrow keys move through a radio group, as a native one does
+      const all = [...g.querySelectorAll('[role=radio]:not(:disabled)')], i = all.indexOf(r), n = all[(i + (/Right|Down/.test(e.key) ? 1 : -1) + all.length) % all.length];
+      if (n && n !== r) { e.preventDefault(); const k = [...g.querySelectorAll('[role=radio]')].indexOf(n), sel = g.getAttribute('aria-label'); n.click();
+        requestAnimationFrame(() => { const g2 = [...document.querySelectorAll('[role=radiogroup]')].find(x => x.getAttribute('aria-label') === sel); g2?.querySelectorAll('[role=radio]')[k]?.focus(); }); }
+    }
     if (e.key === 'Escape' && S.picker) { S.picker = null; paint(); } else if (e.key === 'Escape' && S.sheet && !S.sys) { S.sheet = null; render(); } // QA: Escape closes any sheet
     phoneListeners.keydown.forEach(f => f(e));
   };

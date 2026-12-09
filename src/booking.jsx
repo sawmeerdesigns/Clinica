@@ -8,8 +8,8 @@ import { $phone, A, ACTIONS, FLOW, NE, NUM, OVERLAY, S, SCREENS, after, back, go
 import { chev, field, lbl, lead, list } from './health.jsx';
 import { DR_PATIENTS as DRP, drStatus, drToday, labOf } from './doctor.jsx';
 import { openSys } from './more.jsx';
-import { img, now, patients, person, waitEst } from './staff.jsx';
-import { ARR, DAY_TIMES, DOCTORS, FEE, GM, HOSPITALS, TODAY, WALLETS, dayAt, elsewhere, feeOf, hospOf, offOn, profileOf, week } from './data.js';
+import { clock, img, now, patients, person, tokenOf, waitEst } from './staff.jsx';
+import { ARR, DAY_TIMES, DOCTORS, FEE, GM, HOSPITALS, TODAY, WALLETS, dayAt, elsewhere, feeOf, hospOf, offOn, pidOf, profileOf, week } from './data.js';
 
 // F15/R12: tr() and the Nepali strings now live in core.jsx, shared by the whole patient app.
 // Phase 8: Nepali for this module's own lines
@@ -73,9 +73,16 @@ export const bookLabel = (i, t) => ne() ? `${when(i, t).replace(/^(आज|भो
 export const surname = n => n.split(' ').pop();
 export const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 // D-011: the state plus an estimate, worded as one. extra: minutes the doctor is running behind.
-export const waitLine = (doc, time, self, extra = 0) => { const w = waitEst(doc, time, self), m = w.min + extra;
-  return L(`About ${m} min · ${w.ahead === 0 ? "you're next" : `${w.ahead} ${w.ahead === 1 ? 'person' : 'people'} before you`}`,
-    `करिब ${m} मिनेट · ${w.ahead === 0 ? 'अब तपाईंको पालो' : `तपाईंअघि ${w.ahead} जना`}`); };
+export const waitLine = (doc, time, self, extra = 0) => { const w = waitEst(doc, time, self), m = w.min + extra, tk = self && tokenOf(self); // QA: her token, as Reception gives it
+  const who = w.ahead === 0 ? L("you're next", 'अब तपाईंको पालो') : L(`${w.ahead} ${w.ahead === 1 ? 'person' : 'people'} before you`, `तपाईंअघि ${w.ahead} जना`);
+  const head = extra && time ? L(`Expect to be seen around ${clock(mins(time) + extra)}`, `करिब ${nd(clock(mins(time) + extra))} मा भेट हुने अनुमान`) // QA: a late doctor's estimate is anchored to a time
+    : L(`About ${m} min`, `करिब ${m} मिनेट`);
+  return `${tk ? L(`Token ${tk} · `, `टोकन ${tk} · `) : ''}${head} · ${who}`; };
+// QA: Paediatrics sees children up to 16, so an adult booking there is told before confirming (it isn't blocked: a parent may book for a child not on file).
+const ageCheck = () => { const who = S.bookFor || S.fullName, r = family().find(x => x.name === who), age = r && TODAY.getFullYear() - +r.born.split(' ')[1];
+  return DOCTORS[S.doc].spec === 'Paediatrics' && age > 16 ? <div className="inset">{notice('warn', L('Paediatrics sees children up to 16', 'बाल रोग विभागले 16 वर्षसम्मका बालबालिका हेर्छ'),
+    L(`${who.split(' ')[0]} is ${age}. General medicine is usually the right place.`, `${who.split(' ')[0]} ${age} वर्षको हुनुहुन्छ। सामान्यतया सामान्य चिकित्सा उपयुक्त हुन्छ।`),
+    btn('See General medicine', 'find-spec:General medicine', { kind: 'secondary', size: 's' }))}</div> : null; };
 export const estNote = () => <p className="body-s est-note" style={{ color: 'var(--text-secondary)' }}>{tr('An estimate. It can change if someone needs longer.')}</p>;
 // Multi-hospital pieces: where a listing is, and how its hospital books. live(): hospitals patients can book now; the platform
 // admin approves or suspends them (S.hStatus overrides data.js).
@@ -371,6 +378,7 @@ Object.assign(SCREENS, {
       <div className="body g20">
         {S.fuOf ? <div className="inset stack8">{tag(tr('Follow-up'), 'info')}{fuClash()}</div> : null}{/* W11 */}
         <div className="inset stack8">{label('Your visit')}{apptCard({ doc: S.doc, day: S.day, time: S.time })}</div>
+        {ageCheck()}
         {rows([<button className="list-item" data-act="sheet:bookfor">{lead('icon-person.svg')}<span className="text"><span className="item-title">{tr('Booking for')}</span><span className="body-s">{bookFor()}</span></span></button>,
           feeRow(), payBlock(), row('lt-sms.svg', tr('Confirmation'), <>{confirmText(DOCTORS[S.doc].h)} {ne() ? <>{maskedEl()} मा SMS बाट।</> : <>By SMS to {maskedEl()}.</>}</>),
           row('lt-clipboard.svg', tr('Cancelling'), tr(hospOf(S.doc).cancel))])}
@@ -469,11 +477,13 @@ export const sortDocs = ids => [...ids].sort((a, b) => { const x = SORTS[S.sort]
 // The doctors a search shows: a condition picks its specialty; a name or hospital is searched across every specialty.
 export function docsFor(f = S.filt) {
   const q = S.query.trim().toLowerCase(), cond = q && CONDITIONS.find(([re]) => re.test(q));
-  return sortDocs(Object.keys(DOCTORS).filter(id => filtMatch(id, f) && (cond ? DOCTORS[id].spec === cond[1]
-    : q ? q.replace(/\bdr\b\.?/g, ' ').split(/\s+/).filter(Boolean).every(w => `${DOCTORS[id].name} ${DOCTORS[id].spec} ${hospOf(id).name} ${hospOf(id).area}`.toLowerCase().includes(w)) // QA: 'Dr. Sharma', 'Bhaktapur'
+  const hay = id => `${DOCTORS[id].name} ${DOCTORS[id].spec} ${hospOf(id).name} ${hospOf(id).area}`.toLowerCase();
+  // QA: 'Dr. Sharma', 'Bhaktapur'. With a condition, other words narrow it only if they name something ('Hillview dental'), so 'chest pain' still works.
+  const words = q.replace(/\bdr\b\.?/g, ' ').split(/\s+/).filter(w => w && !(cond && (cond[0].test(w) || !Object.keys(DOCTORS).some(id => hay(id).includes(w)))));
+  return sortDocs(Object.keys(DOCTORS).filter(id => filtMatch(id, f) && (cond || q ? (!cond || DOCTORS[id].spec === cond[1]) && words.every(w => hay(id).includes(w))
     : DOCTORS[id].spec === S.specialty)));
 }
-const atWhere = docs => { const hs = [...new Set(docs.map(k => DOCTORS[k].h))];
+const atWhere = all => { const hs = [...new Set(all.map(k => DOCTORS[k].h))], docs = [...new Set(all.map(pidOf))]; // QA: people, not listings (Dr. Sharma once)
   return hs.length === 1 ? L(`${plural(docs.length, 'doctor')} at ${HOSPITALS[hs[0]].name}`, `${tr(HOSPITALS[hs[0]].name)}मा ${plural(docs.length, 'doctor')}`)
     : L(`${plural(docs.length, 'doctor')} at ${hs.length} hospitals`, `${hs.length} अस्पतालमा ${plural(docs.length, 'doctor')}`); };
 export const redFlag = () => RED.test(S.query.trim().toLowerCase()) ? <div className="inset">{notice('error', 'This can be an emergency',

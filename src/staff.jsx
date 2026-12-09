@@ -358,7 +358,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 Object.assign(SCREENS, {
   // The Sign in button's click signs in, and Enter in a field clicks it, so the form itself only stops the page submitting.
   ssignin: () => <div className="screen k k-sign"><form className="k-card" id="st-form" noValidate onSubmit={e => e.preventDefault()}>
-      <div className="dr-brand"><h1 className="wordmark-s">Clinica</h1>{/* W13 */}<p className="dr-sub">Hospital management — City Hospital</p></div>
+      <div className="dr-brand"><h1 className="wordmark-s">Clinica</h1>{/* W13 */}<p className="dr-sub">Hospital management — City Hospital</p><p className="dr-sub">Clinica platform admins use this page too.</p></div>
       <div className="fields st-f8"><div className="field-wrap"><label className="label" htmlFor="st-id">Staff ID</label><div className="field"><input id="st-id" placeholder="e.g. CH-ADM-04" autoComplete="username"
         value={S.stSignId} onChange={e => { S.stSignId = e.target.value; paint(); }} /></div></div>
         {drField('st-pw', 'Password', 'Password', S.stErr ? 'Staff ID or password is incorrect. Try again.' : '')}
@@ -658,7 +658,7 @@ Object.assign(SCREENS, {
     const v = x => x || NOT_SET; // F06/R06: no placeholder phone
     // F18/R19/T13: start date, grade and council number, Pending until day one, and an Edit action. W09/F19: the access role is shown, with a route to it.
     return sPage(<>{sBack('Staff', 'sstaff')}{sWho(p.ini, p.name, `${p.title} · ${p.dept}`, <div className="st-chips">{sTag(STATUS_TAG[st])}<button className="btn secondary st-m" data-act={`st-edit:${p.id}`}>Edit</button></div>)}
-      {sSec('Employment', sKV([['Employee ID', p.emp], ['Department', p.dept], [p.start ? (st === 'Pending' ? 'Starts' : 'Started') : 'Joined', p.start ? dayLabel(p.start) + ', 2026' : p.joined],
+      {sSec('Employment', sKV([['Employee ID', p.emp], ['Department', p.dept], [p.start ? (st === 'Pending' ? 'Starts' : 'Started') : 'Joined', p.start ? `${dayLabel(p.start)}, ${p.start.getFullYear()}` : p.joined],
         ...(p.start || !isSeed(p) ? [['Grade', v(p.grade)], ['Council number', v(p.council)]] : []), ...(p.addedBy ? [['Added by', `${p.addedBy}, today`]] : []),
         ['Access', <>{accessText(p)}{admin ? <> · <a href="#" className="st-a" data-act={`st-role:${p.id}`}>Change</a></> : null}<br /><span className="dr-body">{ROLES[p.access][1]}</span></>], // Run 7: what it covers, without opening Change
         ...ls.map(k => [LEAVES[k].type, `${leaveSpan(LEAVES[k])} · ${LEAVE_TAG[S.leave[k]][0]}`])]))}
@@ -950,7 +950,7 @@ Object.assign(ACTIONS, {
   // F18/R19/T13: every staff record can be edited.
   'st-edit': id => { const p = person(id);
     if (p.title === 'Doctor') return ACTIONS['st-editdoc'](id);
-    const iso = p.start ? isoDate(p.start) : '';
+    const iso = p.start ? isoDate(p.start) : p.joined ? isoDate(new Date(`1 ${p.joined}`)) : ''; // QA: a seed record's month-only joining date fills the field
     Object.assign(S, { stEdit: id, stNewErr: {}, stNew: { name: p.name, phone: p.phone || '', email: p.email || '', role: p.title, dept: p.dept, start: iso, grade: p.grade || '', council: p.council || '' } }); sGo('saddst'); },
   'st-menu': k => { S.stMenu = S.stMenu === k ? null : k; sRe(); },
   'st-f': arg => { const [k, v] = arg.split('|'), cur = S.stF[k] || []; S.stF = { ...S.stF, [k]: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] }; sRe(); },
@@ -1069,7 +1069,7 @@ Object.assign(ACTIONS, {
   'st-addstaff': () => {
     const f = S.stNew, e = S.stNewErr = {}, v = k => (f[k] || '').trim(), ed = S.stEdit;
     if (!v('name')) e.name = 'Full name is required.';
-    if (!v('phone')) e.phone = 'Phone number is required.';
+    if (!v('phone') && !(ed && !person(ed).phone)) e.phone = 'Phone number is required.'; // QA: editing a record that never had a phone keeps it Not set
     if (!ed && !f.role) e.role = 'Job title is required.';
     if (!f.dept) e.dept = 'Department is required.';
     if (!v('start')) e.start = 'Start date is required.';
