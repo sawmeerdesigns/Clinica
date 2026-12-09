@@ -5,20 +5,23 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 
 ## In progress
 
-_(none)_
+### T-008 Multi-hospital platform (spec + 30 patient problems)
+- Priority: high. Status: built on `feat/multi-hospital`, PR open, awaiting the user's review. Don't merge without the user: `main` deploys production.
+- Accept: user reviews the preview deploy; CI green.
+- Follow-ups: T-009, T-010, I-009, I-010.
 
 ## Pending
-
-### T-001 Commit the narrated demo video and the memory system
-- Priority: high. Status: waiting for user approval to commit.
-- Files: `demo/clinica-demo.mp4`, `memory/**`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`.
-- Accept: on a new branch, PR opened against `main`, CI green. Don't commit `.gemini/` or `.DS_Store`.
-- Verify: `gh pr checks`.
 
 ### T-002 Retake the case study's section 16 "after" screenshots
 - Priority: low. Status: offered to the user 2026-12-08, not confirmed.
 - Context: they show the pre-restyle look; text was reworded to say so (D-007).
 - Accept: new screenshots from today's app replace the "after" images in the case-study artifact.
+
+### T-009 Figma and case study for the multi-hospital screens
+- Priority: medium. Figma must follow the app (D-001): MH01–MH10, D02w, PA01–PA07, MS01, RC01, HR02c, T02h. One Figma agent at a time (D-004).
+
+### T-010 Doctor Dashboard (desktop) workspace switcher
+- Priority: low. The phone app has it (D02w); `desk.jsx` doesn't (I-010).
 
 ## Blocked (need people, not code)
 
@@ -38,6 +41,9 @@ _(none)_
 - Planned in the case study (6 participants, 2 days); not run. Not a code task.
 
 ## Done
+
+### T-001 Commit the narrated demo video and the memory system
+- Done 2026-12-09 in `ff33ac1` on `feat/multi-hospital` (user's overnight go-ahead), shipped with the T-008 PR.
 
 ### T-007 Restyle, Figma sync, narrated demo, case-study update (2026-12-07 → 12-08)
 - Restyle merged: PR #14 (`40b6e8e`). Polish pass PR #12, receipt + Large text PR #13.
