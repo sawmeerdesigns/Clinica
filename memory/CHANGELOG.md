@@ -4,7 +4,7 @@ Newest first. Meaningful changes only; per-finding detail is in `../FIXES.md`. E
 
 ## 2026-12-09
 - **Multi-hospital platform** in PR #15 (not merged): hospital network, cross-hospital search/compare, per-hospital policies, desk-confirmed requests, wait estimates beside the state (D-011), Reception tokens, platform admin, doctor workspaces. Memory + narrated video committed (`ff33ac1`). QA round of three parallel testers fixed (`c94f6b0`); Figma page "Multi-hospital — synced with app" added.
-- **Apple HIG pass** on the new screens: sort chips back to the 44 px chip height (were 36 px); quick-action tiles keep the 14 px label, "Prescrip-tions" breaks with a soft hyphen (was shrunk to 13 px). Check 696 ok.
+- **Apple HIG pass** on the new screens: sort chips back to the 44 px chip height (were 36 px); quick-action tiles keep the 14 px label, "Prescrip-tions" breaks with a soft hyphen (was shrunk to 13 px). Check 696 ok. Figma page "Multi-hospital — synced with app" updated to match (B02, MH06, MH08 chips; MH09, SH02, SH03 tiles; "5 doctors" count).
 
 ## 2026-12-08
 - **Production deployed** `40b6e8e` to Vercel (was the Nov 29 build, missing PRs #12–#14). Check passed on the build first. Vercel project connected to GitHub by the user.
