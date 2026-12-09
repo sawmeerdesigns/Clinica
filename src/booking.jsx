@@ -351,7 +351,13 @@ Object.assign(SCREENS, {
         <div className="stack7"><div className="inset">{label('Where')}</div>
           <div className="list">{sepJoin([hospRow(d.h), ...elsewhere(S.doc).filter(bookable).map(o => <button className="list-item" data-act={`doctor:${o}`}>{lead('lt-hospital.svg')}
             <span className="text"><span className="item-title">{L(`Also at ${tr(hospOf(o).name)}`, `${tr(hospOf(o).name)} मा पनि`)}</span><span className="body-s">{tr(DOCTORS[o].days)} · {npr(feeOf(o))}</span></span>{chev}</button>)])}</div></div>
-        <div className="inset">{btn(S.cmp.includes(S.doc) ? 'Remove from compare' : 'Add to compare', `cmp:${S.doc}`, { kind: 'secondary', size: 'l' })}</div>
+        {/* Field test 2: Add to compare said nothing about what it does or what happened */}
+        <div className="inset stack8">{label(tr('Compare doctors'))}
+          <p className="body-s">{S.cmp.includes(S.doc) ? (S.cmp.length > 1 ? L(`${S.cmp.length} doctors in your compare list, side by side on fee, hospital, distance and next opening.`, `तुलना सूचीमा ${S.cmp.length} जना डाक्टर।`)
+            : L('Added. Find one more doctor and add them too, to see the two side by side.', 'थपियो। अर्को एक जना डाक्टर थप्नुहोस्, अनि दुवैलाई सँगै हेर्नुहोस्।'))
+            : L(`See up to 3 doctors side by side: fee, hospital, distance and next opening.${S.cmp.length ? ` ${S.cmp.length} already in your list.` : ''}`, 'बढीमा 3 जना डाक्टर सँगै हेर्नुहोस्: शुल्क, अस्पताल, दूरी र अर्को खाली समय।')}</p>
+          <div className="btn-row">{btn(S.cmp.includes(S.doc) ? 'Remove from compare' : 'Add to compare', `cmp:${S.doc}`, { kind: 'secondary', size: 'l' })}
+            {S.cmp.length > 1 ? btn(L(`Compare ${S.cmp.length} doctors`, `${S.cmp.length} जना डाक्टर तुलना गर्नुहोस्`), 'cmp-go', { kind: 'secondary', size: 'l' }) : null}</div></div>
       </div>
       {free.length ? <div className="cta bordered">{btn(canBook ? bookLabel(S.day, S.time) : tr('Choose a time'), 'book', { disabled: !canBook })}</div> : null}
       {homeInd()}
@@ -380,8 +386,7 @@ Object.assign(SCREENS, {
         <div className="inset stack8">{label('Your visit')}{apptCard({ doc: S.doc, day: S.day, time: S.time })}</div>
         {ageCheck()}
         {rows([<button className="list-item" data-act="sheet:bookfor">{lead('icon-person.svg')}<span className="text"><span className="item-title">{tr('Booking for')}</span><span className="body-s">{bookFor()}</span></span></button>,
-          feeRow(), payBlock(), row('lt-sms.svg', tr('Confirmation'), <>{confirmText(DOCTORS[S.doc].h)} {ne() ? <>{maskedEl()} मा SMS बाट।</> : <>By SMS to {maskedEl()}.</>}</>),
-          row('lt-clipboard.svg', tr('Cancelling'), tr(hospOf(S.doc).cancel))])}
+          feeRow(), payBlock(), row('lt-clipboard.svg', tr('Cancelling'), tr(hospOf(S.doc).cancel))])}{/* Field test: no Confirmation row under the wallets; how a hospital confirms is on its page and on the confirmed screen */}
         {textArea(false)}
       </div>
       {/* R10: Confirm waits for a payment choice, and ignores a tap that lands right after the screen opens. The page is the summary; nothing is squeezed above the button */}
@@ -656,6 +661,9 @@ Object.assign(ACTIONS, {
   cmp: arg => { if (S.cmp.includes(arg)) S.cmp = S.cmp.filter(k => k !== arg);
     else if (S.cmp.length >= 3) { toast(L('You can compare up to 3 doctors. Remove one first.', 'एकपटकमा 3 जना डाक्टर मात्र तुलना गर्न सकिन्छ। पहिले एक जना हटाउनुहोस्।')); return render(); }
     else S.cmp = [...S.cmp, arg];
+    const on = S.cmp.includes(arg), n = S.cmp.length, who = DOCTORS[arg].name; // Field test 2: say what happened
+    toast(on ? (n > 1 ? L(`${who} added. ${n} doctors to compare.`, `${who} थपियो। तुलना गर्न ${n} जना।`) : L(`${who} added to compare. Add one more doctor to see them side by side.`, `${who} तुलनामा थपियो। अर्को एक जना थप्नुहोस्।`))
+      : L(`${who} removed from compare.`, `${who} तुलनाबाट हटाइयो।`), on && n > 1 ? ['Compare', 'cmp-go'] : undefined);
     render(); },
   'cmp-go': () => go('compare'),
   'cmp-clear': () => { S.cmp = []; back(); },
@@ -669,9 +677,10 @@ Object.assign(ACTIONS, {
     if (!S.payWith || Date.now() - shownAt < 400) return;
     if (!bookable(S.doc)) { toast(L(`${hospOf(S.doc).name} isn't taking bookings right now.`, `${tr(hospOf(S.doc).name)} ले अहिले बुकिङ लिइरहेको छैन।`)); return render(); } // suspended while she was reviewing // R10: a payment choice first, and a second tap of a double-tap is ignored
     const fail = S.offline ? 'offline' : S.failNext, mine = S.booked && S.booked.doc === S.doc && S.booked.day === S.day && S.booked.time === S.time;
-    const toFailed = kind => { S.failKind = kind; S.screen === 'failed' ? render() : go('failed'); };
+    const toFailed = kind => { S.failKind = kind; S.prePay = null; S.screen === 'failed' ? render() : go('failed'); };
     if (fail === 'offline') return toFailed('offline'); // never left the phone: certainly nothing booked, retrying is safe
     if (!mine && fail === 'taken') { S.failNext = ''; takeSlot(S.doc, S.day, S.time); return toFailed('taken'); } // taken while confirming
+    if (!mine && WALLETS[S.payWith] && !S.prePay) { S.payFor = { doc: S.doc, pay: { how: S.payWith } }; S.payFor.pre = true; return payHandOff(S.payFor); } // Field test: the wallet asks before anything is booked, so the screen behind it is still Review
     if (!mine) { takeSlot(S.doc, S.day, S.time); S.booked = { doc: S.doc, day: S.day, time: S.time, for: S.bookFor || S.fullName,
       reason: S.reason.trim(), pay: { how: S.payWith, paid: false, ref: null }, fu: S.fuOf, status: hospOf(S.doc).confirm === 'desk' ? 'requested' : 'confirmed' }; } // V14, W11: reason, payment and follow-up travel with it
     S.bookedOnce = !!mine; // W14: a retry that finds the booking says so
@@ -682,12 +691,16 @@ Object.assign(ACTIONS, {
     toast(ne() ? `${tr(sent ? 'Request sent' : 'Appointment booked')}: ${DOCTORS[S.booked.doc].name}, ${when(S.booked.day, S.booked.time)}.` // Figma sync: when() is Nepali now, so the toast is too
       : `${sent ? 'Request sent to' : 'Appointment booked with'} ${DOCTORS[S.booked.doc].name}, ${when(S.booked.day, S.booked.time)}.`); // W03: success goes through the one live region
     S.stack = []; S.screen = 'confirmed'; render(); // no back arrow
-    if (WALLETS[S.booked.pay.how] && !S.booked.pay.paid) payHandOff(S.booked); // booked: now hand off to the wallet, through the phone's own prompt (more.jsx)
+    if (S.prePay === 'paid' && !S.booked.pay.paid) { S.payFor = S.booked; ACTIONS['pay-ok'](); } // paid in the wallet before booking
+    else if (!S.prePay && WALLETS[S.booked.pay.how] && !S.booked.pay.paid) payHandOff(S.booked); // a retry that found it already booked: it is booked, so the wallet can ask now
+    S.prePay = null;
   },
+  'pay-later': () => { S.sheet = null; if (S.payFor?.pre) { S.prePay = 'later'; return ACTIONS.confirm(); } render(); }, // books it Not paid; after booking, just closes
   pay: arg => { S.payWith = S.payWith === arg ? null : arg; paint(); },
   // W02: a cancelled hand-off can be retried from the visit; the mocked wallet's "Pay with X" marks it paid with a receipt.
   'pay-now': () => payHandOff(S.screen === 'confirmed' ? S.booked || S.appt : S.screen === 'home' ? visits()[0] : openVisit()), // Run 6 Y02: the visit on screen
   'pay-ok': () => {
+    if (S.payFor?.pre) { S.prePay = 'paid'; S.sheet = null; return ACTIONS.confirm(); } // Field test: pay first, then book
     const a = S.payFor, p = a.pay, w = WALLETS[p.how][0], FEE = feeOf(a.doc);
     Object.assign(p, { paid: true, ref: `${w.toUpperCase()}-${48213 + S.payments.filter(x => !x.on).length}` });
     S.payments.unshift({ ref: p.ref, how: w, fee: feeOf(a.doc), h: DOCTORS[a.doc].h, doc: DOCTORS[a.doc].name, day: a.day, time: a.time, for: a.for || S.fullName }); // Figma sync: keep day/time, not a phrase in the language of the moment

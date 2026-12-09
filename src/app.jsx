@@ -889,6 +889,29 @@ export function Shell() {
         {caseTab('full', 'Full flow')}{caseTab('empty', 'Empty cases')}{caseTab('edge', 'Edge cases')}
       </nav>
 
+      {/* Field test: test data floats on the right, always one tap away instead of at the bottom of Edge cases */}
+      <details className="tips-fab"><summary><img src={`${A}icon-info.svg`} width="18" height="18" alt="" />Test data and tips</summary>
+        <div className="tips-pop">{S.app === 'patient' ? <>
+          <ul>
+            <li>Mobile number: 10 digits starting with 9, e.g. <code>9841234412</code>.</li>
+            <li>Code <code>123456</code> is right. <code>000000</code> has expired. Any other code is wrong; three wrong codes lock sign-in.</li>
+            <li>Any name containing “Sharma” counts as a possible match (22). Other names create a new profile.</li>
+            <li>Signing in lands on Home (B01). Book a visit → Dr. Priya Sharma → pick a time → Book → Confirm.</li>
+            <li>Health opens behind a Clinica PIN. The first unlock asks you to create one; after that, a wrong PIN five times locks it for 30 seconds.</li>
+            <li>With fingerprint on, the first touch isn't recognised and the second one is, so both states show.</li>
+            <li>Ask: tap a suggestion, type a question, or tap the mic (it “hears” “What's coming up?”). Try “I have chest pain”, “Is my thyroid result normal?” or “Show me my insurance details”.</li>
+            <li>Care and Profile: Switch person → Ramesh Sharma takes PIN <code>1961</code>.</li>
+          </ul>
+        </> : <>
+          <ul>
+            <li>Every tab shares the same day: what happens here shows on the patient's phone too.</li>
+            {S.app === 'staff'
+              ? <li>Admin <code>CH-ADM-04</code>, front desk <code>CH-FD-12</code>, HR <code>CH-HR-03</code>, trustee (read-only) <code>CH-TRS-01</code>, Clinica platform admin <code>CL-PA-01</code>. Password <code>clinica</code>.</li>
+              : <li>Doctor staff ID <code>CH-0231</code>. Password <code>clinica</code>.</li>}
+          </ul>
+        </>}</div>
+      </details>
+
       <aside className="panel" id="cases" hidden={!casesOpen} aria-label="Edge cases">
         <header className="pn-head"><div><h2>Edge cases</h2><p>States you can't tap your way into</p></div>
           <button className="icon-btn" aria-label="Close edge cases" onClick={() => pickCase('edge')}><img src={`${A}icon-close.svg`} width="20" height="20" alt="" /></button></header>
@@ -914,31 +937,11 @@ export function Shell() {
             {pnCheck('careErr', 'Care fails to load')}
           </div>
         </section>
-        <details className="pn-sec pn-tips"><summary>Test data and tips</summary>
-          <ul>
-            <li>Mobile number: 10 digits starting with 9, e.g. <code>9841234412</code>.</li>
-            <li>Code <code>123456</code> is right. <code>000000</code> has expired. Any other code is wrong; three wrong codes lock sign-in.</li>
-            <li>Any name containing “Sharma” counts as a possible match (22). Other names create a new profile.</li>
-            <li>Signing in lands on Home (B01). Book a visit → Dr. Priya Sharma → pick a time → Book → Confirm.</li>
-            <li>Health opens behind a Clinica PIN. The first unlock asks you to create one; after that, a wrong PIN five times locks it for 30 seconds.</li>
-            <li>With fingerprint on, the first touch isn't recognised and the second one is, so both states show.</li>
-            <li>Ask: tap a suggestion, type a question, or tap the mic (it “hears” “What's coming up?”). Try “I have chest pain”, “Is my thyroid result normal?” or “Show me my insurance details”.</li>
-            <li>Care and Profile: Switch person → Ramesh Sharma takes PIN <code>1961</code>.</li>
-          </ul>
-        </details>
         </> : <>
         {/* Doctor (mobile and dashboard) or staff: only that app's situations and sign-ins */}
         <section className="pn-sec"><h3>{S.app === 'staff' ? 'Staff app' : 'Doctor app'}</h3>
           <div className="pn-checks">{S.app === 'staff' ? pnCheck('stHoliday', 'Public holiday', 'T01b · R01b') : <>{pnCheck('drNoPatients', 'No patients today')}{pnCheck('drOffline', 'Offline', 'D02e · K10c')}</>}</div>
         </section>
-        <details className="pn-sec pn-tips"><summary>Test data and tips</summary>
-          <ul>
-            <li>Every tab shares the same day: what happens here shows on the patient's phone too.</li>
-            {S.app === 'staff'
-              ? <li>Admin <code>CH-ADM-04</code>, front desk <code>CH-FD-12</code>, HR <code>CH-HR-03</code>, trustee (read-only) <code>CH-TRS-01</code>, Clinica platform admin <code>CL-PA-01</code>. Password <code>clinica</code>.</li>
-              : <li>Doctor staff ID <code>CH-0231</code>. Password <code>clinica</code>.</li>}
-          </ul>
-        </details>
         </>}
       </aside>
     </div>);

@@ -5,13 +5,13 @@ import { btn, empty, listItem, start, support } from './app.jsx';
 import { T, ask, src } from './ask.jsx';
 import { label, rel, row, rows, sk, tag, when } from './booking.jsx';
 import { A, ACTIONS, FLOW, NUM, ORDER, S, SCREENS, after, back, every, extraState, go, later, mount, paint, render, sepJoin } from './core.jsx';
-import { DR_DRAFTS, DR_FOLLOW, DR_HISTORY, DR_REPORTS, DR_TAG, EXTRA_STATE_DR, drBadge, drChip, drComment, drRelNew, drDate, draftCue, drField, drFollowRadio, drLabView, drMed, drMedList, drMeds, drNoteField, drOffline, drOutList, drOtherVisit, drOwnVisit, drPid, drPwClear, drRadio, drSettings, drShown, drStatus, drStatusOpts, drTime, drToday, drValues, drVisitList, drVisits } from './doctor.jsx';
+import { DR_DRAFTS, DR_FOLLOW, DR_HISTORY, DR_REPORTS, DR_TAG, EXTRA_STATE_DR, drBadge, drChip, drComment, drRelNew, drDate, draftCue, drField, drFollowRadio, drLabView, drMed, drMedList, drMeds, drNoteField, drOffline, drOutList, drOtherVisit, drOwnVisit, drPid, drPwClear, drRadio, drSettings, drShown, drStatus, drStatusOpts, drTime, drToday, drValues, drVisitList, drVisits, repCard } from './doctor.jsx';
 import { DR_PATIENTS, TODAY, mdOf } from './data.js'; // one arrivals list and one today (F07/F20)
 import { LABS, centred, docCard, field, list } from './health.jsx';
 import { img, now, patients, person } from './staff.jsx';
 
 later(() => { DR_HISTORY.nt = [['May 14, 2026', 'Dr. Priya Sharma · General checkup'], ['Feb 2, 2026', 'Dr. Priya Sharma · Follow-up']]; }, ORDER.desk);
-extraState(() => ({ kSel: null, kView: 'visit', kRep: null }), ORDER.desk);
+extraState(() => ({ kSel: null, kView: 'visit', kRep: null, kRepHist: false }), ORDER.desk);
 export const DESK_START = () => ({ app: 'desk', screen: 'ksignin', signedIn: true, visitDay: 'checkedin', followup: null });
 
 // ---------- pieces ----------
@@ -45,7 +45,7 @@ export function kDetail() {
   if (!id) return <section className="k-detail center">{kEmpty('icon-person-secondary-28.svg', 'Select a patient', "Choose someone from today's list to see their visit.")}</section>;
   const p = DR_PATIENTS[id], st = drStatus(id);
   const back = (to, l) => <a href="#" className="k-link" data-act={`k-view:${to}`}><img src={`${A}icon-chevron-left-action-16.svg`} width="16" height="16" alt="" />{l}</a>;
-  if (S.kView === 'history') return <section className="k-detail"><div className="k-hd" style={{ justifyContent: 'flex-start', gap: 16 }}>{kClose}{back(S.kHistFrom || 'visit', 'Back to visit')}{kId(p, p.info)}</div>
+  if (S.kView === 'history') return <section className="k-detail"><div className="k-hd" style={{ justifyContent: 'flex-start', gap: 16 }}>{kClose}{S.kHistFrom === 'report' ? back('report', 'Back to report') : back(S.kHistFrom || 'visit', 'Back to visit')}{kId(p, p.info)}</div>
       <div className="stack8"><p className="dr-label">History</p>{drVisitList(id)}</div></section>;
   if (S.kView === 'hvisit') { // one visit from her history: in full if it was the doctor's own, otherwise date, department and reason
     const v = drVisits(id)[S.drHv];
@@ -79,6 +79,7 @@ export function kReportDetail() {
   const k = S.kRep;
   if (!k) return <section className="k-detail center">{kEmpty('qa-lab.svg', 'Select a report', 'Choose one from the list to review and release it.')}</section>;
   const r = DR_REPORTS[k], p = DR_PATIENTS[r.pid], rel = S.drRel, follow = rel.choice === 'follow';
+  if (S.kRepHist && S.kSel === r.pid) return kDetail(); // Field test: her history opens here, beside the report, not on the Queue page
   return <section className="k-detail"><a href="#" className="k-link k-narrow" data-act="k-rep-close"><img src={`${A}icon-chevron-left-action-16.svg`} width="16" height="16" alt="" />Back to reports</a>{/* narrow screens: the list is hidden while a report is open */}
     <div className="k-hd" style={{ justifyContent: 'space-between' }}>{kId(p, `${drPid(r.pid)} · ${r.test} · ${r.date} · City Hospital lab`)}
       <a href="#" className="k-link" data-act={`d-hist:${r.pid}`}>View {r.first}'s history{kChevR}</a></div>{/* F24/R20/T25: history from the report */}
@@ -117,8 +118,8 @@ Object.assign(SCREENS, {
     if (!ids.length && !S.drOut.length) return kPage('Reports', <section className="k-list wide">{kHead('Reports', 'Nothing waiting on you')}<div className="k-fill">{kEmpty('icon-check-circle-secondary-28.svg', 'Nothing waiting on you', 'Reports you need to release will show up here.', 300)}</div></section>);
     return kPage('Reports', <><section className="k-list">{kHead('Reports', ids.length ? `${ids.length} ${ids.length === 1 ? 'is' : 'are'} waiting on you` : 'Nothing waiting on you')}
       <div className="k-scroll">{sepJoin(ids.map(k => { const r = DR_REPORTS[k], p = DR_PATIENTS[r.pid];
-        return <button className={`list-item k-row ${k === S.kRep ? 'sel' : ''}`} data-act={`k-rep:${k}`}><span className="avatar" aria-hidden="true">{p.ini}</span>
-          <span className="dq-t"><span className="h-s">{p.name}</span><span className="dq-id">{drPid(r.pid)}</span><span className="dq-r">{r.test}</span><span className="dq-m"><span className="now">{r.date}</span>{tag('Needs review', 'warn s12')}</span></span></button>; }))}
+        return <button className={`list-item k-row out-card ${k === S.kRep ? 'sel' : ''}`} data-act={`k-rep:${k}`}>{repCard(p, drPid(r.pid), tag('Needs review', 'warn s12'),
+          <span className="oc-col"><span className="dq-r">{r.test}</span><span className="now">{r.date}</span></span>)}</button>; }))}
         {drOutList('k-row')}</div></section>{kReportDetail()}</>);
   },
 
@@ -156,11 +157,11 @@ Object.assign(ACTIONS, {
     if (S.kView === 'complete' && S.drDraft) S.drKept = { ...S.drKept, [S.kSel]: S.drDraft };
     Object.assign(S, { kSel: null, kView: 'visit' }); render();
   },
-  'k-view': v => { if (v === 'history') S.kHistFrom = S.kView === 'complete' ? 'complete' : 'visit'; S.kView = v; render(); },
+  'k-view': v => { if (v === 'report') { S.kRepHist = false; S.kView = 'visit'; return render(); } if (v === 'history' && S.screen === 'kreports') S.kHistFrom = 'report'; else if (v === 'history') S.kHistFrom = S.kView === 'complete' ? 'complete' : 'visit'; S.kView = v; render(); },
   'k-start': () => { S.dp = S.kSel; ACTIONS['d-start'](); }, // the note is written inline (doctor.jsx); Run 6 Y04: it may ask first
   'k-complete': () => { S.dp = S.kSel; ACTIONS['d-complete'](); }, // F05: the review sheet; confirming completes (doctor.jsx d-complete-ok)
   'k-rep-close': () => { S.kRep = null; render(); },
-  'k-rep': k => { S.kRep = S.drRep = k; S.drRel = drRelNew(); render(); }, // F01/R01: the open report is drRep too; W06/F23: undecided
+  'k-rep': k => { S.kRepHist = false; S.kRep = S.drRep = k; S.drRel = drRelNew(); render(); }, // F01/R01: the open report is drRep too; W06/F23: undecided
   'k-release': () => { S.drRep = S.kRep; ACTIONS['d-release'](); }, // asks first; confirming releases (doctor.jsx)
   'k-settings': sec => { S.drSec = sec; S.drPwErr = ''; drPwClear(); go('kset'); },
 });
@@ -207,5 +208,5 @@ later(() => FLOW.push(['Doctor desktop', [ // the presets read doctor.jsx's DR_D
   ['K11k', 'Queue — completing, review', 'Complete visit', 'The phone\'s review sheet, centred: note, medicines with dose and quantity, the follow-up date, and a duplicate-drug warning (F05/V17/R24).',
     KW({ kSel: 'nt', dp: 'nt', kView: 'complete', sheet: 'drdone', drDraft: { note: '', follow: '2w', followDate: '', meds: [...DR_DRAFTS.nt.meds,
       { name: 'Paracetamol 650 mg', for: 'For fever', how: '1 tablet, twice a day', dur: 'For 3 days', qty: '6 tablets' }] } })],
-  ['K30c', 'Sign out', 'Sign out', 'Asks first, centred on the desktop. Reversible, so Brand, not red.', KW({ screen: 'kprofile', sheet: 'drsignout' })],
+  ['K30c', 'Sign out', 'Sign out', 'Asks first, centred on the desktop. The confirm is red (field test).', KW({ screen: 'kprofile', sheet: 'drsignout' })],
 ]]), ORDER.desk);

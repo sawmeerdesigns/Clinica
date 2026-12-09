@@ -2,10 +2,10 @@
 
 _For the next agent. Written 2026-12-09 at the end of session 002. Verify against git before acting._
 
-## 1. Get PR #15 reviewed (T-008)
-- **Check first:** `gh pr view 15`, `gh pr checks 15`.
-- **Action:** the user tries the Vercel preview; fix what they raise on `feat/multi-hospital`. Merge only on their OK (deploys production, D-010).
-- **Demo sign-ins:** platform admin `CL-PA-01` / `clinica` (README table).
+## 1. Ship the field-test fixes
+- With the user's OK: commit `fix/sort-chips-32`, push, open a PR, wait for CI, merge (deploys production). Then set the guide's T1 rows to Live.
+- Sync Figma to FT changes (one agent at a time): Review booking, Reception arrivals, Patients table, admin dashboard, HR calendar (new HR13), report cards, sign-out sheets.
+- Offered: add P4–P6, D4, R4, PA1–PA3 to the online test kit (not confirmed).
 
 ## 2. Then
 - I-011 QA leftovers, if the user wants them.
