@@ -6,7 +6,7 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 ## In progress
 
 ### T-008 Multi-hospital platform (spec + 30 patient problems)
-- Priority: high. Status: built on `feat/multi-hospital` (local, not pushed), awaiting the user's review. Don't merge without the user: `main` deploys production.
+- Priority: high. Status: PR #15 open (pushed 2026-12-09 with the user's OK), QA round fixed (`c94f6b0`), awaiting the user's review. Don't merge without the user: `main` deploys production.
 - Accept: user reviews the preview deploy; CI green.
 - Follow-ups: T-009, T-010, I-009, I-010.
 
@@ -18,7 +18,7 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 - Accept: new screenshots from today's app replace the "after" images in the case-study artifact.
 
 ### T-009 Figma and case study for the multi-hospital screens
-- Priority: medium. Figma must follow the app (D-001): MH01–MH10, D02w, PA01–PA07, MS01, RC01, HR02c, T02h. One Figma agent at a time (D-004).
+- Priority: medium. Figma done 2026-12-09: page "Multi-hospital — synced with app" (node 773:152), 27 frames; refreshed after QA fixes. Case study still to do. Figma must follow the app (D-001): MH01–MH10, D02w, PA01–PA07, MS01, RC01, HR02c, T02h. One Figma agent at a time (D-004).
 
 ### T-010 Doctor Dashboard (desktop) workspace switcher
 - Priority: low. The phone app has it (D02w); `desk.jsx` doesn't (I-010).
