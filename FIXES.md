@@ -185,6 +185,40 @@ User feedback on the screens:
 - **Payment outcome on Confirmed:** the Paid / Not paid / Pay at reception card sits right under "You're booked…", above the booking summary, so a payment's success (with View receipt) or a pending payment (with Pay now) is never below the fold.
 - Same sweep elsewhere: HR's "Who covers?" no longer starts on "Nobody yet". Defaults that show current state (a person's role, today's date) stay.
 
+## Field test 1 (real person, 2026-12-09)
+
+T1: an IT professional, comfort with phone apps 4/5, name withheld. Free-form feedback across five roles; no per-task scores. Results are also in the Field Test Guide (Claude Doc).
+
+| ID | Where | Finding | What changed | Status |
+|---|---|---|---|---|
+| FT01 | src/booking.jsx review | The Confirmation row under the wallets isn't needed. | Removed from Review booking (still on the hospital page and Compare). | Fixed |
+| FT02 | src/booking.jsx confirm, src/more.jsx sys | The wallet prompt opened over "Appointment booked" before anything was booked. | The prompt opens over Review. Pay → books and marks paid; Pay later → books Not paid; dismissing books nothing (`S.prePay`). A retry that finds the booking made still hands off after Confirmed. | Fixed |
+| FT03 | src/app.jsx Shell, src/styles.css `.tips-fab` | Test data and tips were at the bottom of Edge cases. | A floating "Test data and tips" pill with an info icon at the top right (bottom right under 900 px). | Fixed |
+| FT04 | src/doctor.jsx `d-hist`, src/desk.jsx kReportDetail | "View Anisha's/Kabita's history" from Reports jumped to the Queue. | History opens in the Reports detail pane (`S.kRepHist`), with Back to report. | Fixed |
+| FT05 | src/doctor.jsx drComment | "Use suggested text" was an outline button. | `.btn.tertiary` text button. | Fixed |
+| FT06 | src/doctor.jsx `repCard`, drOutList, desk.jsx Reports | Report cards looked unorganised. | Avatar + name/ID left, status right, details under, for pending and released cards on phone and desktop. | Fixed |
+| FT07 | src/care.jsx signoutSheet | Sign-out confirm should be red. | Destructive in every role (reverses the earlier "reversible, so Brand" call). | Fixed |
+| FT08 | src/staff.jsx sarr | Completed patients mixed in. | Ordered with doctor, waiting, not arrived, completed (`ARR_ORDER`). | Fixed |
+| FT09 | src/staff.jsx arrRow, visitRows | No expected vs actual check-in. | Each arrival row: "Expected 3:15 PM · Checked in 3:05 PM"; Patients table columns Expected check-in and Checked in. Past and pre-seeded times are fixed sample values (`checkinOf`, ponytail note). | Fixed |
+| FT10 | src/staff.jsx spats `ptCell` | Patient ID and name in separate columns. | One Patient column: avatar beside name over ID. | Fixed |
+| FT11 | src/staff.jsx sdash | Dashboard was today only. | Date filter (Aug 1–28): patients, doctors on duty, not arrived, staff on duty, staff on leave, and each doctor's "N of M patients checked in". Earlier days use seeded sample figures; Saturdays closed. | Fixed |
+| FT12 | src/staff.jsx sreq, stleave | Leave note and confirmation too wordy. | Note removed; the sheet asks "Approve 3 days of leave for Prasant?" with Who covers? only when needed. | Fixed |
+| FT13 | src/staff.jsx shcal (HR13) | No day-by-day view in HR. | HR › Calendar: leave (approved/pending), absences, start dates and Saturday closures per day; picking a day lists them with links to requests. | Fixed |
+
+## Field test 2 (real person, 2026-12-10)
+
+T2: job and phone comfort not recorded. Results are also in the Field Test Guide.
+
+| ID | Where | Finding | What changed | Status |
+|---|---|---|---|---|
+| FT14 | src/booking.jsx doctor, `cmp` | Add/Remove from compare seemed to do nothing. | A "Compare doctors" section explains it and counts the list; each tap toasts; Compare N doctors appears at 2+. | Fixed |
+| FT15 | src/doctor.jsx drComment, visit note | Mobile "Use suggested text" still looked like an outline button. | Tertiary text button (and "Use suggested note"). | Fixed |
+| FT16 | src/doctor.jsx `DR_TAG`, `drShown` | The doctor's queue said "With doctor"; order mixed. | "With you"; ordered with you, waiting, not arrived, completed (`DR_ORDER`), phone and desktop. Reception keeps "With doctor". | Fixed |
+| FT17 | src/staff.jsx sreq History, `.st-hist` | Leave history cramped. | One padded row per entry with an icon. | Fixed |
+| FT18 | src/staff.jsx `st-editdoc`, `st-edit` | "Add" phone opened the form without the email the profile showed. | Seed staff and doctors prefill their hospital email (`seedEmail`). | Fixed |
+| FT19 | src/staff.jsx sdoc | A doctor couldn't be edited from Doctors. | Edit button on the doctor's profile (not for read-only roles). | Fixed |
+| FT20 | src/staff.jsx sdept, sadddept, `S.stDeptEd` | Departments couldn't be edited. | Edit on a department: name, rooms, add doctors. Renaming keeps its doctors (matched on old and new name). Moving a doctor out = adding them elsewhere. | Fixed |
+
 ## Decisions taken
 
 From the spec:

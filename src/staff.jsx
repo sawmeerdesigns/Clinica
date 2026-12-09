@@ -80,11 +80,11 @@ export const EXTRA_STATE_ST = () => ({
   stLeaveOk: {}, stAudit: [], stLv: { on: false, until: '' }, // W04: "Also approves leave" (id → { until }); R16/T18: role changes
   stEdits: {}, stEdit: null, stForce: false, // F18/R19/T13 and F06: edits to a record; adding a doctor without OPD/days after the warning
   wkDesk: {}, stHi: null, // T09/V10: what the desk typed for a matched booking; F12/R14: the new row to highlight
-  stQ: '', stMenu: null, stF: {}, stSort: '', stRange: [], stSel: [], stId: null, stWho: [], stPick: null, stDone: '',
+  stQ: '', stMenu: null, stF: {}, stSort: '', stRange: [], stSel: [], stId: null, stWho: [], stPick: null, stDone: '', stDay: null, stCalMo: 7, stCalSel: null, // field test: dashboard date, HR calendar
   wk: { type: 'new' }, wkErr: {}, stAdd: {}, stAddErr: {}, stAdded: null, stHospSaved: false, stSet: { leave: true, reports: true, staff: false },
   stSignId: '', // the Staff ID field (Run 6 Y26: every role signs in here, not only the admin)
   stFrom: null, // where Add a doctor was opened from, for its back link
-  stDepts: [], stMoved: {}, stDept: { docs: [] }, stDeptErr: {}, stDeptAdded: null, // Add a department
+  stDepts: [], stDeptEd: {}, stDeptEdit: null, stMoved: {}, stDept: { docs: [] }, stDeptErr: {}, stDeptAdded: null, // Add a department
   stStaff: [], stNew: {}, stNewErr: {}, // Add staff
   stCover: {}, // Phase 6: who covers a closed department (department → doctor id); COVER in data.js is the default
   stCalM: 7, stCalDay: null, // attendance calendar: month shown (0 = Jan) and the day tapped
@@ -146,9 +146,10 @@ export const recentDays = id => Array.from({ length: 7 }, (_, i) => dayAt(i - 6)
   .map(([d, k, lk]) => [d, lk ? LEAVES[lk].type : CAL_LABEL[k], lk]);
 // Departments, with any added today; a doctor moved into a new one leaves their old one (one department each).
 // R07/T08: each department's doctors come from the roster, so a doctor added in admin joins hers straight away.
-export const deptName = k => DEPTS[k]?.[0] || S.stDepts.find(d => d.k === k)?.name;
+export const deptName = k => S.stDeptEd[k]?.name || DEPTS[k]?.[0] || S.stDepts.find(d => d.k === k)?.name;
 export const depts = () => [...Object.entries(DEPTS), ...S.stDepts.map(d => [d.k, [d.name, d.opd]])]
-  .map(([k, [name, opd]]) => [k, [name, opd, roster().filter(p => p.dept.trim().toLowerCase() === name.toLowerCase()).map(p => p.id)]]);
+  .map(([k, [name, opd]]) => { const ed = S.stDeptEd[k] || {}, now = ed.name || name, is = n => [now, name].some(x => x.toLowerCase() === n.trim().toLowerCase()); // field test 2: renamed, its doctors stay
+    return [k, [now, ed.opd || opd, roster().filter(p => is(p.dept)).map(p => p.id)]]; });
 export const deptOf = k => Object.fromEntries(depts())[k];
 export const isNewDept = k => S.stDepts.some(d => d.k === k); // added today: running, nobody seen yet
 export const deptPts = k => deptOf(k)[2].reduce((s, i) => s + ptToday(i), 0); // F07: its doctors' arrivals, so the cards add up to the dashboard
@@ -224,6 +225,13 @@ export const nextTok = () => DAY_IN().length + Object.keys(S.tok).length + 1;
 // D-011 at the desk: the estimate, worded as one, beside the Waiting tag.
 export const waitText = k => { const a = arr(k), w = waitEst(a.doc, a.time, k);
   return `Estimated wait: about ${w.min} min · ${w.ahead === 0 ? 'next in line' : `${w.ahead} before them`}`; };
+// Field test: expected (booked) and actual check-in times, everywhere a patient is listed. Today's check-ins are real (S.ckAt);
+// whoever was already in when the desk opened, and every past visit, gets a fixed made-up time a few minutes before the booking.
+// ponytail: seeded sample times, not a stored check-in log; store real check-in times when there is a backend.
+export const hsh = x => [...String(x)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+const SLOTS = ['9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '1:00 PM', '1:30 PM', '2:00 PM', '2:30 PM', '3:00 PM', '3:30 PM', '4:00 PM'];
+export const checkinOf = k => S.ckAt[k] || (arrSt(k) === 'notarrived' ? null : arr(k).walkin ? arr(k).time : clock(mins(arr(k).time) - 3 - hsh(k) % 15));
+export const ARR_ORDER = { with: 0, waiting: 1, notarrived: 2, done: 3 }; // field test: who's in now first, finished last
 export const inis = n => n.replace(/^Dr\.\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // Patients: the records, plus anyone registered as new today.
@@ -236,8 +244,9 @@ export function visitRows() {
   return [...patients()].sort((x, y) => today(x) !== today(y) ? today(y) - today(x) : today(x) ? mins(arr(x.k).time) - mins(arr(y.k).time) : Date.parse(y.last) - Date.parse(x.last))
     .flatMap(p => histOf(p.k, p.visits, p.last).map(([date, what], i) => {
       const doc = what.split(' · ')[0];
+      const today = date === 'Aug 28, 2026', expect = today ? (arr(p.k).walkin ? 'Walk-in' : arr(p.k).time) : SLOTS[hsh(`${p.k}${date}`) % SLOTS.length];
       return { id: `${p.k}|${i}`, k: p.k, name: p.name, ini: p.ini, pid: pid(p.k), doc, dept: roster().find(d => d.name === doc)?.dept || '', date,
-        when: date === 'Aug 28, 2026' ? `Aug 28, ${arr(p.k).time}` : date };
+        when: today ? `Aug 28, ${arr(p.k).time}` : date, expect, inAt: today ? checkinOf(p.k) : clock(mins(expect) - 3 - hsh(date + p.k) % 15) };
     }));
 }
 export function histOf(k, visits, last) {
@@ -254,7 +263,8 @@ export const NAV = {
   nurse: [['Check-in', 'snav-checkin-active', 'snav-checkin-active', 'sarr']], // F08: their department's arrivals
   trustee: [['Dashboard', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'sdash'], ['Departments', 'dnav-departments', 'dnav-departments-active', 'sdepts']], // T23
   hr: [['Dashboard', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'shdash'], ['Staff', 'dnav-staff-primary', 'icon-group-filled-action-20', 'sstaff'],
-    ['Leave requests', 'icon-schedule-secondary-20', 'dnav-leave-active', 'sleave'], ['Attendance', 'icon-calendar-month-secondary-20', 'dnav-attendance-active', 'satt']],
+    ['Leave requests', 'icon-schedule-secondary-20', 'dnav-leave-active', 'sleave'], ['Attendance', 'icon-calendar-month-secondary-20', 'dnav-attendance-active', 'satt'],
+    ['Calendar', 'icon-calendar-month-secondary-20', 'dnav-attendance-active', 'shcal']], // field test: what happens on each day
   platform: [['Overview', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'paov'], ['Hospitals', 'dnav-departments', 'dnav-departments-active', 'pahosp']], // no Patients, Reception or Staff
 };
 // W04: anyone who also approves leave gets Leave requests beside their own pages.
@@ -330,6 +340,8 @@ export function sTable(cols, items, cells, act, label) {
 }
 // R28/V19: the name opens the row (a link, so it's announced as one). R27: initials are decoration.
 export const nmCell = (x, w, act) => <span className="nm" style={{ width: w }}><span className="avatar" aria-hidden="true">{x.ini}</span>{act ? <a href="#" className="st-nm" data-act={`${act}:${x.id}`}>{x.name}</a> : x.name}</span>;
+// Field test: one Patient column. Avatar beside a stack of the name (the link) and the Patient ID.
+export const ptCell = (x, w, act) => <span className="nm" style={{ width: w }}><span className="avatar" aria-hidden="true">{x.ini}</span><span className="nm-col">{act ? <a href="#" className="st-nm" data-act={`${act}:${x.id}`}>{x.name}</a> : x.name}<span className="dr-body tertiary">{x.pid || 'New — no ID yet'}</span></span></span>;
 export const cell = (t, w, cls = '') => <span className={cls} style={{ width: w }}>{t}</span>;
 export const byQ = (list, ...fs) => { const q = S.stQ.trim().toLowerCase(); return q ? list.filter(x => fs.some(f => f(x).toLowerCase().includes(q))) : list; };
 
@@ -342,7 +354,7 @@ export const arrRow = k => {
   return <button className={`list-item k-row ${S.stHi === k ? 'sel' : ''}`} id={`arr-${k}`} data-act={`st-arr:${k}`}><span className="avatar" aria-hidden="true">{a.ini}</span>
     <span className="dq-t"><span className={`h-s ${past ? 'past' : ''}`}>{a.name}</span>{pid(k) || who || tokenOf(k) ? <span className="st-pid">{[tokenOf(k) && `Token ${tokenOf(k)}`, pid(k), who].filter(Boolean).join(' · ')}</span> : null}
       <span className="dq-r">{dname(a.doc)} · {deptName(deptKOf(a.doc)) || person(a.doc)?.dept} · {docOf(a.doc)[0]}</span>
-      <span className="dq-m"><span className={past ? 'past' : 'now'}>{a.time}</span>{st === 'waiting' ? <span className="dr-body tertiary">{waitText(k)}</span> : null}</span></span>{sTag(ARR_TAG[st])}</button>;
+      <span className="dq-m"><span className={past ? 'past' : 'now'}>{a.walkin ? 'Walk-in' : `Expected ${a.time}`}<span className="ck-at"> · {checkinOf(k) ? `Checked in ${checkinOf(k)}` : 'Not checked in'}</span></span>{st === 'waiting' ? <span className="dr-body tertiary">{waitText(k)}</span> : null}</span></span>{sTag(ARR_TAG[st])}</button>;
 };
 
 // Multi-hospital (spec: doctor affiliations): the same doctor's listings at other hospitals. Read-only here — each hospital sets its own schedule.
@@ -368,25 +380,35 @@ Object.assign(SCREENS, {
 
   // ----- Administrator -----
   sdash: () => {
-    const docs = roster(), on = docs.filter(d => duty(d.id) === 'on'), h = S.stHoliday, Row = readOnly() ? 'div' : 'button'; // T23: a trustee's rows only read
-    const stats = [[arrivals().length, 'Patients today', 'Across all departments'] /* F07/R05/T06/V07: the same list Reception shows */, [h ? 0 : on.length, 'Doctors on duty', `Of ${docs.length} on the roster`],
-      [h ? 0 : docs.reduce((s, d) => s + repsOf(d.id), 0), 'Reports awaiting review', "Lab reports doctors haven't released"] /* T27: about reports, not patients */, [arrivals().filter(k => arrSt(k) === 'notarrived').length, 'Not yet arrived', 'Booked, not checked in']];
-    return sPage(<>{sHead('Today', 'Aug 28, 2026 · City Hospital')}
-      <div className="st-stats">{stats.map(([v, l, c]) => <div key={l} className="st-stat"><p className="k-h2">{v}</p><p className="st-sl">{l}</p><p className="dr-body">{c}</p></div>)}</div>
+    // Field test: the dashboard answers for any day this month. Today counts from the live arrivals list (F07); an earlier day is
+    // the same doctors with fixed sample numbers, Saturdays closed, and leave from the approved requests.
+    // ponytail: earlier days are seeded sample figures, not a stored history; read them from the visit log when there is one.
+    const day = S.stDay ? fromIso(S.stDay) : TODAY, today = +day === +TODAY, closed = day.getDay() === 6, n = day.getDate(), h = S.stHoliday && today;
+    const docs = roster(), Row = readOnly() ? 'div' : 'button'; // T23: a trustee's rows only read
+    const on = h || closed ? [] : docs.filter(d => (today ? duty(d.id) === 'on' : duty(d.id) !== 'leave') && !leaveOn(d.id, day));
+    const booked = id => today ? ptToday(id) : Math.max(0, ptToday(id) + hsh(id + n) % 5 - 1);
+    const inOf = id => today ? arrivals().filter(k => arr(k).doc === id && arrSt(k) !== 'notarrived').length : Math.max(0, booked(id) - hsh(n + id) % 2);
+    const pts = today ? arrivals().length : on.reduce((t, d) => t + booked(d.id), 0), missed = today ? arrivals().filter(k => arrSt(k) === 'notarrived').length : on.reduce((t, d) => t + booked(d.id) - inOf(d.id), 0);
+    const away = people().filter(p => leaveOn(p.id, day)).length, staffOn = h || closed ? 0 : people().filter(p => !(p.start && p.start > day) && !leaveOn(p.id, day)).length;
+    const label = today ? 'Today' : dayLabel(day).replace(/, 2026$/, '');
+    const pick = <label className="st-date"><span className="dr-body">Date</span><input type="date" value={isoDate(day)} min="2026-08-01" max={isoDate(TODAY)} onChange={e => { S.stDay = e.target.value && e.target.value !== isoDate(TODAY) ? e.target.value : null; render(); }} /></label>;
+    const stats = [[pts, 'Patients', closed ? 'Hospital closed on Saturdays' : 'Across all departments'] /* F07/R05/T06/V07: the same list Reception shows */, [on.length, 'Doctors on duty', `Of ${docs.length} on the roster`],
+      [missed, today ? 'Not yet arrived' : 'Not arrived', today ? 'Booked, not checked in' : 'Booked, never checked in'], [staffOn, 'Staff on duty', `Of ${people().length} staff`], [away, 'Staff on leave', 'Counts only — HR has the names'],
+      ...(today ? [[h ? 0 : docs.reduce((t, d) => t + repsOf(d.id), 0), 'Reports awaiting review', "Lab reports doctors haven't released"]] : [])]; /* T27: about reports, not patients */
+    return sPage(<>{sHead(label, `${today ? 'Aug 28, 2026' : dayLabel(day)} · City Hospital`, pick)}
+      <div className="st-stats wrap">{stats.map(([v, l, c]) => <div key={l} className="st-stat"><p className="k-h2">{v}</p><p className="st-sl">{l}</p><p className="dr-body">{c}</p></div>)}</div>
       <section className={`stack16 ${h ? 'st-grow' : ''}`}><div className="st-hd"><h2 className="st-sec">Doctors on duty</h2>{readOnly() ? null : <a href="#" className="st-a" data-act="st-go:sdocs">View all doctors</a>}</div>
-        {h ? sEmpty('icon-event-available-tertiary-32', 'No doctors on duty', 'Public holiday — check back tomorrow.')
+        {h || closed || !on.length ? sEmpty('icon-event-available-tertiary-32', 'No doctors on duty', h ? 'Public holiday — check back tomorrow.' : closed ? 'The hospital is closed on Saturdays.' : 'Nobody was on the roster that day.')
           : <div className="st-rows">{sepJoin(on.map(d => <Row className={`list-item st-dr${readOnly() ? ' static' : ''}`} data-act={readOnly() ? undefined : `st-doc:${d.id}`}><span className="avatar" aria-hidden="true">{d.ini}</span>
             <span className="dq-t"><span className="st-nm">{d.name}</span><span className="dr-body">{d.dept} · {docOf(d.id)[0]}</span></span>
-            <span className="dr-body">{ptToday(d.id)} patients today</span>{sTag(DUTY.on)}</Row>))}</div>}</section>
-      {/* F13/R21/T07: who is waiting in each department, and closed departments flagged with why, cover and reopening */}
-      {h ? null : sSec('Waiting by department', <div className="st-rows">{sepJoin(depts().map(([k, [, opd]]) => { const c = closure(k);
+            <span className="dr-body">{inOf(d.id)} of {plural(booked(d.id), 'patient')} checked in</span>{sTag(DUTY.on)}</Row>))}</div>}</section>
+      {/* F13/R21/T07: who is waiting in each department, and closed departments flagged with why, cover and reopening — today only */}
+      {h || !today ? null : sSec('Waiting by department', <div className="st-rows">{sepJoin(depts().map(([k, [, opd]]) => { const c = closure(k);
         return <button className="list-item st-dr" data-act={`st-dept:${k}`}><span className="dq-t"><span className="st-nm">{deptLabel(k)}</span>
           <span className="dr-body">{c ? `Closed today: ${c.why}. Cover: ${c.cover}. Reopens ${c.reopen}.` : opd}</span></span>
           <span className="dr-body">{waitingIn(k)} waiting</span>{sTag(c ? ['Closed today', 'warn edge'] : ['Running', 'success'])}</button>; }))}</div>)}
       {/* HR's numbers only: who is on leave, and why, stays in HR (Figma 685:31360). */}
-      <section className="stack16"><h2 className="st-sec">Staff (HR)</h2>
-        {sStats([[people().length, 'Total staff', 'Across all roles'], [people().filter(p => staffStatus(p) === 'On leave').length, 'On leave today', 'Operational count only']])}
-        <p className="dr-body tertiary">Who's on leave and why stays in HR — {readOnly() ? 'trustees see' : 'Administrator sees'} counts only.</p></section></>);
+      <p className="dr-body tertiary">Who's on leave and why stays in HR — {readOnly() ? 'trustees see' : 'Administrator sees'} counts only.</p></>);
   },
 
   // Multi-hospital (management analytics): today's appointments, every figure counted from the one arrivals list (F07), never typed.
@@ -421,7 +443,7 @@ Object.assign(SCREENS, {
     const d = person(S.stId), [opd, , , nmc, slot] = docOf(d.id), st = duty(d.id), extra = S.stDocs.find(x => x.id === d.id);
     // F06/R06/T24: a blank says "Not set", with an Add action — no made-up phone, email or working days. Seed doctors keep their hospital email.
     const v = x => x || <>{NOT_SET} · <a href="#" className="st-a" data-act={`st-editdoc:${d.id}`}>Add</a></>;
-    return sPage(<>{sBack('Doctors', 'sdocs')}{sWho(d.ini, d.name, `${d.dept}${opd ? ` · ${opd}` : ''}`, sTag(DUTY[st]))}
+    return sPage(<>{sBack('Doctors', 'sdocs')}{sWho(d.ini, d.name, `${d.dept}${opd ? ` · ${opd}` : ''}`, <div className="st-chips">{sTag(DUTY[st])}{readOnly() ? null : <button className="btn secondary st-m" data-act={`st-editdoc:${d.id}`}>Edit</button>}</div>)}{/* field test 2: edit from Doctors too */}
       {sSec('Details', sKV([['NMC registration', v(nmc)], ['OPD', v(opd)], ['Phone', v(d.phone)], ['Email', v(extra ? d.email : d.email || seedEmail(d))], ['Working days', v(extra ? d.days : d.days || DOCTORS[d.id]?.days)]]))}
       {sSec('Today', sKV([['Patients today', ptToday(d.id)], ['Reports pending', repsOf(d.id)], ['Next available slot', st === 'on' ? slot : st === 'leave' ? 'On leave' : notIn(d.id)]]))}{affil(d.id)}</>);
   },
@@ -439,7 +461,7 @@ Object.assign(SCREENS, {
     const [name, opd, ids] = deptOf(S.stId), on = ids.filter(i => duty(i) === 'on'), opds = new Set(ids.map(i => docOf(i)[0])), onOpds = new Set(on.map(i => docOf(i)[0]));
     const leave = ids.filter(i => duty(i) === 'leave').length;
     const c = closure(S.stId);
-    return sPage(<>{sBack('Departments', 'sdepts')}{sHead(PLAIN[S.stId] ? deptLabel(S.stId) : name, `${opd} · ${ids.length} doctor${ids.length === 1 ? '' : 's'}${leave ? ` · ${leave} on leave` : ''}`, sTag(on.length || isNewDept(S.stId) ? ['Running', 'success'] : ['Closed today', 'neutral']))}
+    return sPage(<>{sBack('Departments', 'sdepts')}{sHead(PLAIN[S.stId] ? deptLabel(S.stId) : name, `${opd} · ${ids.length} doctor${ids.length === 1 ? '' : 's'}${leave ? ` · ${leave} on leave` : ''}`, <div className="st-chips">{sTag(on.length || isNewDept(S.stId) ? ['Running', 'success'] : ['Closed today', 'neutral'])}{readOnly() ? null : <button className="btn secondary st-m" data-act={`st-editdept:${S.stId}`}>Edit</button>}</div>)}
       {c ? notice('warn', 'Closed today', `${c.why}. Cover: ${c.cover}. Reopens ${c.reopen}.`) : null /* R21/T27 */}
       {c && !readOnly() ? coverPick(S.stId) : null}{/* T23: a trustee sees the cover in the notice, not the control */}
       {sSec('Doctors', <div className="mt-list">{sepJoin(ids.filter(i => !readOnly() || duty(i) !== 'leave').map(i => { /* Run 6 Y18: names on leave stay in HR */ const st = duty(i); return <div className="st-kv"><span className="st-who"><span className="avatar" aria-hidden="true">{person(i).ini}</span><b>{dname(i)} · {docOf(i)[0]}</b></span>
@@ -457,13 +479,13 @@ Object.assign(SCREENS, {
     if (S.stSort) list = [...list].sort((x, y) => x.name.localeCompare(y.name) * (S.stSort === 'name-desc' ? -1 : 1)); // stable: each patient's visits stay newest first
     const range = b ? `Aug ${a} – ${b}, 2026` : a ? `Aug ${a}, 2026` : 'Visited date';
     const by = [...['dept', 'doc'].filter(k => (S.stF[k] || []).length).map(k => ({ dept: 'department', doc: 'doctor' })[k]), ...(b ? ['visited date'] : [])].join(' and ');
-    const sortBtn = <button className={`st-sortc ${S.stSort === 'name-desc' ? 'desc' : ''}`} data-act="st-nsort" aria-label={`Sort by name, ${S.stSort === 'name-asc' ? 'Z to A' : 'A to Z'}`}>Name{img('icon-chevron-down-tertiary-14', 14)}</button>;
+    const sortBtn = <button className={`st-sortc ${S.stSort === 'name-desc' ? 'desc' : ''}`} data-act="st-nsort" aria-label={`Sort by name, ${S.stSort === 'name-asc' ? 'Z to A' : 'A to Z'}`}>Patient{img('icon-chevron-down-tertiary-14', 14)}</button>;
     return sPage(<>{sHead('Patients', S.stQ || by ? results(list.length, all.length, by) : `${new Set(all.map(v => v.k)).size} patients · ${all.length} visits · City Hospital`, sSearch('Search patients'))}
       <div className="st-chips">{chip('dept', fLabel('dept', 'Department'), (S.stF.dept || []).length, () => checks('dept', counts(all, v => v.dept)))}
         {chip('doc', fLabel('doc', 'Doctor'), (S.stF.doc || []).length, () => checks('doc', counts(all, v => v.doc), 260))}
         {chip('date', range, a, sCal)}</div>
-      {sTable([['Patient ID', 110], [sortBtn, 260, { 'name-asc': 'ascending', 'name-desc': 'descending' }[S.stSort] || 'none'], ['Doctor', 240], ['Department', 220], ['Visited date']], list,
-        v => <>{cell(v.pid || '—', 110)}{nmCell(v, 260, 'st-pat')}{cell(v.doc, 240)}{cell(v.dept, 220)}<span className="sp"></span>{sTag([v.when, 'neutral'])}</>, 'st-pat', 'Patient visits')}
+      {sTable([[sortBtn, 220, { 'name-asc': 'ascending', 'name-desc': 'descending' }[S.stSort] || 'none'], ['Doctor', 180], ['Department', 150], ['Expected check-in', 130], ['Checked in', 100], ['Visited date']], list,
+        v => <>{ptCell(v, 220, 'st-pat')}{cell(v.doc, 180)}{cell(v.dept, 150)}{cell(v.expect, 130)}{cell(v.inAt || '—', 100, v.inAt ? '' : 'tertiary')}<span className="sp"></span>{sTag([v.date.replace(', 2026', ''), 'neutral'])}</>, 'st-pat', 'Patient visits')}
       </>);
   },
 
@@ -554,7 +576,7 @@ Object.assign(SCREENS, {
     const st = chip('status', fLabel('status', 'Status'), (S.stF.status || []).length,
       () => checks('status', Object.values(ARR_TAG).map(([l]) => [l, all.filter(k => ARR_TAG[arrSt(k)][0] === l).length]), 240, true));
     return sPage(<>{sHead("Today's arrivals", sub, <>{sSearch('Search patients or doctors')}{st}<button className="btn primary l hug" data-act="st-go:swalk">{img('icon-add-white-24', 24)}Register a walk-in</button></>)}
-      {all.length ? <div className="st-rows">{sepJoin(list.map(x => arrRow(x.k)))}</div>
+      {all.length ? <div className="st-rows">{sepJoin([...list].sort((x, y) => ARR_ORDER[arrSt(x.k)] - ARR_ORDER[arrSt(y.k)]).map(x => arrRow(x.k)))}</div>
         : sEmpty('icon-event-available-tertiary-32', 'No arrivals today', 'Booked patients and walk-ins will show up here.')}</>, 'st-arr');
   },
 
@@ -686,9 +708,10 @@ Object.assign(SCREENS, {
 
   // Add a department — name, OPDs and its doctors (Figma 631:1305). Assigning a doctor moves them here.
   sadddept: () => {
-    const head = <>{sBack('Departments', 'sdepts')}<div className="st-ttl"><h1 className="k-h2">Add a department</h1><p className="dr-sub">Creates a new department and assigns the doctors who work in it.</p></div></>;
-    if (S.stDeptAdded) return sPage(<>{head}<div className="st-done"><p className="st-ok">{img('icon-check-circle-success-20')}{S.stDeptAdded} has been added</p></div>
-      <div className="st-sp"></div><div className="st-cta"><button className="btn secondary l" data-act="st-go:sdepts">View in departments</button></div></>);
+    const ek = S.stDeptEdit, was = ek ? deptOf(ek)[2] : [];
+    const head = <>{ek ? <a href="#" className="k-link" data-act={`st-dept:${ek}`} aria-label={`Back to ${deptName(ek)}`}>{img('icon-chevron-left-action-16', 16)}{deptName(ek)}</a> : sBack('Departments', 'sdepts')}<div className="st-ttl"><h1 className="k-h2">{ek ? 'Edit department' : 'Add a department'}</h1><p className="dr-sub">{ek ? 'Change the name or rooms, or add doctors. To move a doctor out, add them to another department.' : 'Creates a new department and assigns the doctors who work in it.'}</p></div></>;
+    if (S.stDeptAdded) return sPage(<>{head}<div className="st-done"><p className="st-ok">{img('icon-check-circle-success-20')}{S.stDeptAdded} has been {ek ? 'updated' : 'added'}</p></div>
+      <div className="st-sp"></div><div className="st-cta"><button className="btn secondary l" data-act={ek ? `st-dept:${ek}` : "st-go:sdepts"}>{ek ? "View department" : "View in departments"}</button></div></>);
     const d = S.stDept, e = S.stDeptErr, q = (d.q || '').trim().toLowerCase();
     const f = (k, l, ph) => <div className="field-wrap"><label className="label" htmlFor={`ad-${k}`}>{l}</label><div className={`field ${e[k] ? 'err' : ''}`}>
       <input id={`ad-${k}`} placeholder={ph} value={d[k] || ''} onChange={ev => { S.stDept[k] = ev.target.value; paint(); }} /></div>{e[k] ? support(e[k], 'err') : null}</div>;
@@ -700,8 +723,8 @@ Object.assign(SCREENS, {
           onChange={ev => { S.stDept.q = ev.target.value; paint(); }} /></div>
           {hits.length ? <div className="st-dd" style={{ width: '100%' }} role="listbox" aria-label="Doctors">{hits.map(r =>
             <button key={r.id} type="button" className="st-opt" role="option" aria-selected="false" data-act={`st-dpick:${r.id}`}><span className="l"><span className="avatar" aria-hidden="true">{r.ini}</span>{r.name}</span><span className="n">{r.dept}</span></button>)}</div> : null}</div>
-        {d.docs.length ? <div className="st-picks">{d.docs.map(id => <button key={id} type="button" className="st-pick" data-act={`st-dunpick:${id}`} aria-label={`Remove ${dname(id)}`}>{dname(id)}{img('icon-close', 16)}</button>)}</div> : null}</div>)}
-      </form><div className="st-sp"></div><div className="st-cta"><button className="btn primary l" data-act="st-adddept">Add department</button></div></>);
+        {d.docs.length ? <div className="st-picks">{d.docs.map(id => was.includes(id) ? <span key={id} className="st-pick">{dname(id)}</span> : <button key={id} type="button" className="st-pick" data-act={`st-dunpick:${id}`} aria-label={`Remove ${dname(id)}`}>{dname(id)}{img('icon-close', 16)}</button>)}</div> : null}</div>)}
+      </form><div className="st-sp"></div><div className="st-cta"><button className="btn primary l" data-act="st-adddept">{ek ? 'Save changes' : 'Add department'}</button></div></>);
   },
 
   // HR's own landing page: today's headcount and the latest leave requests (Figma 630:417).
@@ -737,13 +760,13 @@ Object.assign(SCREENS, {
       {sSec('Request details', sKV([['Type', l.type], ['Dates', leaveSpan(l)], ['Duration', leaveDays(l)], ['Requested on', l.asked], ['Reason given', l.why]]))}
       {st === 'approved' && S.lvCover[k] ? notice('success', `Cover: ${person(S.lvCover[k]).name} (${person(S.lvCover[k]).dept})`, `Covers ${p.dept} on ${leaveSpan(l).replace(', 2026', '')} while ${first} is away.`) /* Run 7 */
         : cov && (st === 'pending' || (st === 'approved' && cov[2])) ? notice('warn', st === 'approved' ? `Approved without cover: ${cov[0]}` : cov[0], st === 'approved' ? `Nobody is covering yet. ${p.name} is the only ${p.title.toLowerCase()} in ${p.dept}.` : cov[1], cov[2] ? <p className="dr-body">{cov[2]}</p> : null) : null}{/* Run 6 Y24: kept on the approved record */}
-      {sSec('Decision', st === 'pending' ? <div className="st-act"><p className="dr-body">HR managers, and staff who also approve leave, can decide. You can undo for a few seconds after.</p>
+      {sSec('Decision', st === 'pending' ? <div className="st-act">{/* Field test: no note on who can decide; the buttons say it */}
         <div className="st-chips">{btn('Approve', 'st-leave:approved', { size: 'l', kind: 'primary hug' })}{btn('Deny', 'st-leave:denied', { size: 'l', kind: 'destructive hug' })}</div></div>
         : <div className="stack8">{sOk(`${st === 'approved' ? 'Approved' : 'Denied'} by ${by?.[0] || 'HR'}${by ? `, ${by[1]}` : ''} — ${first} has been notified`, st === 'denied')}
           {st === 'denied' ? <p className="dr-body">Sent to {first}: {S.lvWhy[k] ? `“${S.lvWhy[k]}”` : 'no reason was given.'}</p> : null}
           {/* W08: Reopen, once the Undo window has gone */}
           {S.toast?.action?.[1] === `st-lvundo:${k}` ? null : <div>{btn('Reopen', 'st-lvreopen', { size: 'l', kind: 'secondary hug' })}</div>}</div>)}
-      {S.lvHist[k]?.length ? sSec('History', <div className="mt-list">{mtJoin(S.lvHist[k].map(([t, b]) => <div className="stack4"><p className="item-title">{t}</p>{b ? <p className="dr-body">{b}</p> : null}</div>))}</div>) : null}{/* Run 6 Y07 */}</>);
+      {S.lvHist[k]?.length ? sSec('History', <div className="mt-list">{mtJoin(S.lvHist[k].map(([t, b]) => <div className="st-hist">{img(/^Reopened/.test(t) ? 'icon-schedule-secondary-20' : /^Denied/.test(t) ? 'icon-cancel-secondary-20' : 'icon-check-circle-success-20', 20)}<div className="stack4"><p className="item-title">{t}</p>{b ? <p className="dr-body">{b}</p> : null}</div></div>))}</div>) : null}{/* Field test 2: each entry its own padded row */}{/* Run 6 Y07 */}</>);
   },
 
   // V13: one Sort control; the period stays in the subtitle while searching. T17: says these are working days.
@@ -763,6 +786,30 @@ Object.assign(SCREENS, {
   },
 
   // F17/R17/T17/V12: one label per figure ("Absent"), counted for the month shown only; each leave day links to its request.
+  // Field test: HR's month at a glance. Each day lists who is on leave (approved, or pending), absences with no request, start dates
+  // and closures, all from the same records as Leave requests and Attendance. Picking a day lists everything on it.
+  shcal: () => {
+    const m = S.stCalMo, mo = ((m % 12) + 12) % 12, y = 2026 + Math.floor(m / 12), first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
+    const sel = S.stCalSel ?? (mo === 7 && y === 2026 ? 28 : 1), cells = [...Array(first).fill(0), ...Array.from({ length: n }, (_, i) => i + 1)];
+    const evs = d => { const date = new Date(y, mo, d), out = [];
+      if (date.getDay() === 6) out.push(['closed', 'Hospital closed']);
+      for (const [k, l] of Object.entries(LEAVES)) if (date >= l.from && date <= l.to && S.leave[k] !== 'denied') out.push([S.leave[k] === 'approved' ? 'leave' : 'pending', `${person(l.who).name} · ${l.type}${S.leave[k] === 'approved' ? '' : ' (pending)'}`, k]);
+      if (mo === 7 && y === 2026) for (const [id, ds] of Object.entries(ABSENT)) if (ds.includes(d)) out.push(['absent', `${person(id)?.name} · absent, no leave request`]);
+      for (const p of people()) if (p.start && +p.start === +date) out.push(['start', `${p.name} starts`]);
+      return out; };
+    const list = evs(sel), wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return sPage(<>{sHead('Calendar', 'Leave, absences, start dates and closures, day by day')}
+      <div className="att-hd"><button className="att-nav" data-act="st-hcalm:-1" aria-label="Previous month">{img('icon-chevron-left-action-16', 16)}</button>
+        <p className="st-nm">{CAL_LONG[mo]} {y}</p><button className="att-nav" data-act="st-hcalm:1" aria-label="Next month">{img('icon-chevron-right-action-16', 16)}</button></div>
+      <div className="hcal" role="grid" aria-label={`${CAL_LONG[mo]} ${y}`}>{wd.map(d => <span key={d} className="hcal-wd" aria-hidden="true">{d}</span>)}
+        {cells.map((d, i) => d ? (e => <button key={i} className={`hcal-c ${d === sel ? 'sel' : ''} ${mo === 7 && y === 2026 && d === 28 ? 'today' : ''}`} data-act={`st-hcal:${d}`} aria-pressed={d === sel}
+          aria-label={`${wd[(first + d - 1) % 7]} ${CAL_LONG[mo]} ${d}: ${e.length ? e.map(x => x[1]).join('; ') : 'nothing on'}`}><span className="hcal-n">{d}</span>
+          {e.slice(0, 2).map((x, j) => <span key={j} className={`hcal-e ${x[0]}`}>{x[1]}</span>)}{e.length > 2 ? <span className="hcal-more">+{e.length - 2} more</span> : null}</button>)(evs(d)) : <span key={i} aria-hidden="true"></span>)}</div>
+      {sSec(new Date(y, mo, sel).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), list.length
+        ? <div className="mt-list">{mtJoin(list.map(([kind, t, k]) => <div className="st-kv"><span>{t}</span>{k ? <a href="#" className="st-a" data-act={`st-req:${k}`}>See request</a>
+          : sTag([{ closed: 'Closed', absent: 'Absent', start: 'Starts' }[kind], { closed: 'neutral', absent: 'error', start: 'success' }[kind]])}</div>))}</div>
+        : <p className="dr-body">Nothing on this day: everyone is working as usual.</p>)}</>);
+  },
   satt1: () => {
     const p = person(S.stId), m = S.stCalM, y = 2026 + Math.floor(m / 12), mo = ((m % 12) + 12) % 12, a = monthAtt(p.id, y, mo), mon = `${CAL_LONG[mo]} ${y}`;
     const [jm, jy] = p.joined.split(' '), years = Math.floor((2026 * 12 + 7 - (+jy * 12 + MONTHS.indexOf(jm))) / 12); // whole years to Aug 2026
@@ -868,8 +915,7 @@ Object.assign(OVERLAY, {
   stleave: () => { const k = S.stId, l = LEAVES[k], p = person(l.who), first = lvFirst(k), deny = S.lvAsk === 'denied', cov = coverage(k);
     return <><div className="scrim" data-act="sheet-close"></div>
       <div className="csheet" role="dialog" aria-modal="true" aria-labelledby="sl-t"><span className="handle"></span>
-        <div className="cs-text"><h2 className="cs-t" id="sl-t">{deny ? `Deny ${first}'s ${l.type.toLowerCase()}?` : `Approve ${first}'s ${l.type.toLowerCase()}?`}</h2>
-          <p className="lede">{p.name} · {leaveSpan(l)} · {leaveDays(l)}. {first} is told straight away{deny ? ', with your reason if you give one' : ''}.{deny ? '' : ` ${cov[0]}.`}</p>
+        <div className="cs-text"><h2 className="cs-t" id="sl-t">{`${deny ? 'Deny' : 'Approve'} ${plural(spanDays(l.from, l.to), 'day')} of leave for ${first}?`}</h2>{/* Field test: the question alone; the details are on the page behind */}
           {!deny && cov[2] && coverFree(k).length ? <div className="stack4">{drRadio('Who covers?', [...coverFree(k).map(x => [x.id, `${x.name} · ${x.dept}`]), ['nobody', 'Nobody yet']], S.lvCov, 'st-lvcov')}</div> : null}{/* Run 7 */}
           {deny ? <div className="field-wrap"><label className="label" htmlFor="sl-why">Reason for {first} (optional)</label><div className="field"><input id="sl-why" placeholder="e.g. Cardiology has no nurse cover those days" value={S.lvNote}
             onChange={e => { S.lvNote = e.target.value; paint(); }} /></div></div> : null}</div>
@@ -946,12 +992,12 @@ Object.assign(ACTIONS, {
   'st-adddoc': () => { Object.assign(S, { stAdded: null, stEdit: null, stAdd: {}, stAddErr: {} }); sGo('sadd', 'sdocs'); },
   // F06: "Add" beside a Not set field opens the doctor's details with what's known filled in.
   'st-editdoc': id => { const d = person(id), extra = S.stDocs.find(x => x.id === id), [opd, , , nmc] = docOf(id);
-    Object.assign(S, { stEdit: id, stAdded: null, stAddErr: {}, stAdd: { name: d.name, phone: d.phone || '', email: d.email || '', nmc, spec: d.dept, opd, days: (extra ? d.days : d.days || DOCTORS[id]?.days) || '' } }); sGo('sadd'); },
+    Object.assign(S, { stEdit: id, stAdded: null, stAddErr: {}, stAdd: { name: d.name, phone: d.phone || '', email: d.email || (extra ? '' : seedEmail(d)) /* field test 2: the email the profile shows */, nmc, spec: d.dept, opd, days: (extra ? d.days : d.days || DOCTORS[id]?.days) || '' } }); sGo('sadd'); },
   // F18/R19/T13: every staff record can be edited.
   'st-edit': id => { const p = person(id);
     if (p.title === 'Doctor') return ACTIONS['st-editdoc'](id);
     const iso = p.start ? isoDate(p.start) : p.joined ? isoDate(new Date(`1 ${p.joined}`)) : ''; // QA: a seed record's month-only joining date fills the field
-    Object.assign(S, { stEdit: id, stNewErr: {}, stNew: { name: p.name, phone: p.phone || '', email: p.email || '', role: p.title, dept: p.dept, start: iso, grade: p.grade || '', council: p.council || '' } }); sGo('saddst'); },
+    Object.assign(S, { stEdit: id, stNewErr: {}, stNew: { name: p.name, phone: p.phone || '', email: p.email || (isSeed(p) ? seedEmail(p) : '') /* field test 2 */, role: p.title, dept: p.dept, start: iso, grade: p.grade || '', council: p.council || '' } }); sGo('saddst'); },
   'st-menu': k => { S.stMenu = S.stMenu === k ? null : k; sRe(); },
   'st-f': arg => { const [k, v] = arg.split('|'), cur = S.stF[k] || []; S.stF = { ...S.stF, [k]: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] }; sRe(); },
   'st-f1': arg => { const [k, v] = arg.split('|'); S.stF = { ...S.stF, [k]: (S.stF[k] || []).includes(v) ? [] : [v] }; S.stMenu = null; sRe(); }, // a single choice
@@ -1061,6 +1107,8 @@ Object.assign(ACTIONS, {
     S.leave[k] = 'pending'; delete S.lvBy[k]; delete S.lvWhy[k]; toast(`${person(l.who).name}'s leave request is open again. ${lvFirst(k)} has been told.`); render();
     $phone()?.querySelector('[data-act="st-leave:approved"]')?.focus(); }, // Run 6 Y11: focus on the next decision, not the page
   'st-lvundo': k => { S.leave[k] = 'pending'; delete S.lvBy[k]; delete S.lvWhy[k]; toastClear(); render(); },
+  'st-hcalm': d => { S.stCalMo += +d; S.stCalSel = null; sRe(); },
+  'st-hcal': d => { S.stCalSel = +d; sRe(); },
   'st-calm': d => { S.stCalM += +d; S.stCalDay = null; sRe(); },
   'st-calday': d => { S.stCalDay = S.stCalDay === +d ? null : +d; sRe(); },
   // Add staff (HR and the administrator)
@@ -1090,7 +1138,8 @@ Object.assign(ACTIONS, {
     S.stHi = f.role === 'Doctor' ? S.stDocs.at(-1).id : S.stStaff.at(-1).id; sRe(); // F26: highlighted and scrolled into view, as a new walk-in is
   },
   // Add a department
-  'st-newdept': () => { Object.assign(S, { stDept: { docs: [] }, stDeptErr: {}, stDeptAdded: null }); sGo('sadddept'); },
+  'st-newdept': () => { Object.assign(S, { stDept: { docs: [] }, stDeptErr: {}, stDeptAdded: null, stDeptEdit: null }); sGo('sadddept'); },
+  'st-editdept': k => { const [name, opd, ids] = deptOf(k); Object.assign(S, { stDept: { name, opd, docs: [...ids] }, stDeptErr: {}, stDeptAdded: null, stDeptEdit: k }); sGo('sadddept'); }, // field test 2
   'st-dpick': id => { S.stDept.docs = [...S.stDept.docs, id]; S.stDept.q = ''; sRe(); },
   'st-dunpick': id => { S.stDept.docs = S.stDept.docs.filter(x => x !== id); sRe(); },
   'st-adddept': () => {
@@ -1098,10 +1147,11 @@ Object.assign(ACTIONS, {
     if (!(d.name || '').trim()) e.name = 'Department name is required.';
     if (!(d.opd || '').trim()) e.opd = 'OPD / room range is required.';
     if (Object.keys(e).length) return sRe();
-    const k = `d${S.stDepts.length + 1}`;
-    S.stDepts.push({ k, name: d.name.trim(), opd: d.opd.trim() });
+    const k = S.stDeptEdit || `d${S.stDepts.length + 1}`;
+    if (S.stDeptEdit) S.stDeptEd = { ...S.stDeptEd, [k]: { name: d.name.trim(), opd: d.opd.trim() } };
+    else S.stDepts.push({ k, name: d.name.trim(), opd: d.opd.trim() });
     d.docs.forEach(id => { S.stMoved[id] = k; }); // one department each: they leave their old one
-    Object.assign(S, { stDeptAdded: d.name.trim(), stDept: { docs: [] } }); toast(`${S.stDeptAdded} has been added.`); sRe(); // W03
+    Object.assign(S, { stDeptAdded: d.name.trim(), stDept: { docs: [] } }); toast(`${S.stDeptAdded} has been ${S.stDeptEdit ? 'updated' : 'added'}.`); sRe(); // W03
   },
 });
 // A tap anywhere else closes the attendance day's popover.
@@ -1126,7 +1176,7 @@ export const STAFF_NUM = {
   sreq: s => s.stId === 'ms' ? 'HR07' : s.lvHist?.[s.stId]?.length ? 'HR06b' : ({ pending: 'HR04', approved: 'HR05', denied: 'HR06' })[s.leave.pk],
   sappt: s => s.stHoliday ? 'MS01b' : 'MS01',
   paov: () => 'PA01', pahosp: s => s.hStatus.lk === 'suspended' ? 'PA04' : s.hStatus.rv === 'active' ? 'PA05' : 'PA02',
-  satt: s => s.stMenu === 'sort' ? 'HR08c' : s.stSort ? 'HR08b' : 'HR08', satt1: s => s.stCalDay ? 'HR09b' : s.stCalM !== 7 ? 'HR09c' : 'HR09',
+  satt: s => s.stMenu === 'sort' ? 'HR08c' : s.stSort ? 'HR08b' : 'HR08', shcal: () => 'HR13', satt1: s => s.stCalDay ? 'HR09b' : s.stCalM !== 7 ? 'HR09c' : 'HR09',
 };
 // The sign-out confirmation can sit over any staff screen.
 const SHEET_NUM = { stcheck: 'R02b', stleave: 'HR04b', strole: 'T04c6', stnoopd: 'T04a4' };
@@ -1181,7 +1231,7 @@ FLOW.push(['Hospital staff — administrator', [
   ['T05c', 'Patients — visited date', 'Visited date', 'Tap a start and an end day; the list keeps only visits in that range.', SA({ screen: 'spats', stMenu: 'date', stRange: [20, 28] })],
   ['T05d', 'Patients — Department filter open', 'Department', 'Departments with how many visits each.', SA({ screen: 'spats', stMenu: 'dept' })],
   ['T05e', 'Patients — Doctor filter open', 'Doctor', 'Doctors with how many visits each.', SA({ screen: 'spats', stMenu: 'doc' })],
-  ['T06', 'Sign out', 'Sign out', 'Asks first. Signing out is reversible, so the button is Brand, not red.', SA({ sheet: 'stsignout' })],
+  ['T06', 'Sign out', 'Sign out', 'Asks first. The confirm is red (field test).', SA({ sheet: 'stsignout' })],
   ['T02h', 'Doctor — Dr. Priya Sharma', 'Opens Dr. Sharma', 'Multi-hospital: she also sees patients at Lakeside Medical Centre on Saturdays. Shown read-only — each hospital manages its own schedule.', SA({ screen: 'sdoc', stId: 'ps' })],
   ['MS01', 'Appointments', 'Appointments', "Multi-hospital: today's booked, checked in, completed and not arrived, overall and by department — all counted from the same arrivals list as Reception, never typed. Not arrived says how many are past their time rather than guessing at no-shows.", SA({ screen: 'sappt' })],
   ['MS01b', 'Appointments — nothing today', 'Public holiday', 'No arrivals, so every count is zero.', SA({ screen: 'sappt', stHoliday: true })],
@@ -1234,6 +1284,7 @@ FLOW.push(['Hospital staff — HR', [
   ['HR11b', 'Add staff — missing details', 'Add staff with fields empty', 'Each required field says what it needs. Email is optional.', SH({ screen: 'saddst', stNewErr: { name: 'Full name is required.', phone: 'Phone number is required.', role: 'Job title is required.', dept: 'Department is required.', start: 'Start date is required.' } })],
   ['HR11c', 'Add staff — added', 'Add staff', 'Back in the directory, with the new person in it.', SH({ stDone: 'Kabita Shrestha has been added', stStaff: [{ id: 's1', ini: 'KS', name: 'Kabita Shrestha', title: 'Nurse', dept: 'General medicine', access: 'nurse', emp: 'CH-STF-0270', joined: 'Aug 2026', phone: '+977 98XX-XX1234', email: '', addedBy: 'Anjali Basnet' }] })],
   ['HR12', 'Sign out', 'Sign out', 'Asks first, from the name menu.', SH({ screen: 'shdash', sheet: 'stsignout' })],
+  ['HR13', 'Calendar', 'Calendar', 'Field test: what happens on each day — leave (approved or pending), absences, start dates and Saturday closures. Picking a day lists it all.', SH({ screen: 'shcal' })],
   ['HR02c', 'Staff — Dr. Priya Sharma', 'Opens Dr. Sharma', 'Multi-hospital: Also works at Lakeside Medical Centre, Saturdays. Read-only — Lakeside sets her days there.', SH({ screen: 'sperson', stId: 'ps' })],
 ]]);
 FLOW.push(['Clinica platform admin', [

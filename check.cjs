@@ -411,7 +411,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('#phone >> text=Start visit'); { const t = await p.textContent('#phone .csheet');
     assert(t.includes('Nabin Tamang is still with you') && t.includes("Finish Nabin Tamang's visit first") && t.includes("Keep it open and start Anisha's") && await p.evaluate(() => S.drq.nt === 'with' && S.visitDay === 'checkedin'), 'Y04: starting a visit while Nabin is with the doctor asks first'); }
   await p.click('#phone .csheet .btn.primary'); assert(await P('.appbar >> text=Complete visit') && await P('text=Nabin Tamang') && await P('text=CH-1922'), "Y04: Finish Nabin's visit first opens his visit");
-  await p.click('[aria-label=Back]'); assert(await P('text=5 of 8 seen today') && await P('.dq-t:has-text("Nabin Tamang") >> text=With doctor'), 'Y04: and nothing was completed');
+  await p.click('[aria-label=Back]'); assert(await P('text=5 of 8 seen today') && await P('.dq-t:has-text("Nabin Tamang") >> text=With you'), 'Y04: and nothing was completed');
   await p.click('[data-act="d-patient:as"]'); await p.click('#phone >> text=Start visit'); await p.click('#phone .csheet .btn:text-is("Keep it open and start Anisha\'s")');
   assert(await P("text=Doctor's note") && await P('text=No medicines yet.') && await p.inputValue('#d-note') === '' && (await p.getAttribute('#d-note', 'placeholder')) === 'What should the patient know?' && await P('text=Use suggested note') && !(await P('[role=radiogroup][aria-label="Follow-up"] [aria-checked="true"]')), 'complete visit (D04): F04/F23 nothing pre-filled or pre-chosen; the suggestion is a button');
   assert(await P('.radio-row:has-text("In 2 weeks · Fri, Sep 11")'), 'R24: the follow-up date shows while choosing');
@@ -422,7 +422,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('[aria-label="Edit Paracetamol 500 mg"]'); assert(await P('.appbar >> text=Edit medicine') && await p.inputValue('#dm-dose') === '1 tablet', 'F04: Edit opens the medicine, filled in');
   await p.click('.radio-row:has-text("3 times a day")'); await p.click('#phone >> text=Save medicine');
   assert(await P('.dr-med >> text=1 tablet, 3 times a day') && (await p.$$('#phone .dr-med')).length === 1, 'F04: the edit replaces it, no second card');
-  await p.fill('#d-note', 'A viral infection.'); await p.click('[aria-label=Back]'); assert(await P('text=5 of 8 seen today') && await P("text=You're with Nabin Tamang now.") && await P('.dq-t:has-text("Nabin Tamang") >> text=With doctor'), 'Back from the visit goes to the queue; Y04: Nabin is still with the doctor (was: 6 of 8, Nabin completed)');
+  await p.fill('#d-note', 'A viral infection.'); await p.click('[aria-label=Back]'); assert(await P('text=5 of 8 seen today') && await P("text=You're with Nabin Tamang now.") && await P('.dq-t:has-text("Nabin Tamang") >> text=With you'), 'Back from the visit goes to the queue; Y04: Nabin is still with the doctor (was: 6 of 8, Nabin completed)');
   await p.click("#phone >> text=You're with Anisha Sharma now."); assert(await p.inputValue('#d-note') === 'A viral infection.' && await P('.dr-med >> text=1 tablet, 3 times a day') && await P('text=Draft kept'), 'F03/V21: the banner opens her visit; the phone draft was kept on Back, and says so');
   await p.click('[data-act="d-addmed"]'); await p.fill('#dm-name', 'Paracetamol'); await p.fill('#dm-strength', '650 mg'); await p.click('.radio-row:has-text("Tablet")');
   await p.fill('#dm-dose', '1 tablet'); await p.click('.radio-row:has-text("Once a day")'); await p.click('.radio-row:has-text("3 days")'); await p.click('#phone >> text=Save medicine');
@@ -431,7 +431,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('#phone .csheet >> text=Back to editing'); assert(!(await P('.csheet')) && await p.inputValue('#d-note') === 'A viral infection.' && (await p.$$('#phone .dr-med')).length === 2, 'Back to editing keeps everything');
   await p.click('[aria-label="Remove Paracetamol 650 mg"]'); assert((await p.$$('#phone .dr-med')).length === 1, 'F04: Remove takes a medicine off');
   await p.fill('#d-note', 'A viral infection. Rest and fluids. Come back if the fever is not better in 2 days.'); await p.click('.radio-row:has-text("No follow-up")');
-  await p.click('.btn:text-is("Complete visit")'); assert(!(await p.textContent('#phone .csheet')).includes('Same medicine twice'), 'no duplicate, no warning'); await p.click('#phone .csheet .btn.primary'); assert(await P('text=6 of 8 seen today') && await P('.dq-t:has-text("Anisha Sharma") >> text=Completed') && await P('.dq-t:has-text("Nabin Tamang") >> text=With doctor'), 'Anisha done; Y04: Nabin is not completed without his own visit (was: 7 of 8, Nabin completed)');
+  await p.click('.btn:text-is("Complete visit")'); assert(!(await p.textContent('#phone .csheet')).includes('Same medicine twice'), 'no duplicate, no warning'); await p.click('#phone .csheet .btn.primary'); assert(await P('text=6 of 8 seen today') && await P('.dq-t:has-text("Anisha Sharma") >> text=Completed') && await P('.dq-t:has-text("Nabin Tamang") >> text=With you'), 'Anisha done; Y04: Nabin is not completed without his own visit (was: 7 of 8, Nabin completed)');
   await p.evaluate(() => switchPhone()); await p.evaluate(() => { S.screen = 'cday'; S.stack = ['care']; render(); });
   assert(await P('text=Visit complete') && await P('text=No follow-up needed'), "Anisha's Care follows the doctor: visit complete, no follow-up");
   await p.evaluate(() => { S.unlocked = true; S.visit = 'aug28'; S.screen = 'hvisit'; render(); });
@@ -467,7 +467,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('#phone >> text=Notifications'); assert(await P('[role=switch]:has-text("Schedule changes")[aria-checked="false"]'), 'account settings (D07b)');
   await p.click('[role=switch]:has-text("Schedule changes")'); assert(await P('[role=switch]:has-text("Schedule changes")[aria-checked="true"]'), 'switch toggles');
   await p.fill('#d-pw1', 'short'); await p.click('#phone >> text=Save password'); assert(await P('text=Use at least 8 characters.'), 'password rules');
-  await p.click('[aria-label=Back]'); await p.click('#phone >> text=Sign out'); await p.click('#phone .csheet .btn.primary'); assert(await P("text=For City Hospital's care team"), 'sign out');
+  await p.click('[aria-label=Back]'); await p.click('#phone >> text=Sign out'); await p.click('#phone .csheet .btn.destructive'); assert(await P("text=For City Hospital's care team"), 'sign out');
   // ---- Doctor desktop: same day, third device ----
   await p.evaluate(() => start('desk')); assert(await p.evaluate(() => document.getElementById('phone').classList.contains('desk')), 'desktop stage (1440 × 900)');
   await p.fill('#d-id', 'CH-0231'); await p.fill('#d-pw', 'x'); await p.click('#phone >> text=Sign in'); assert(await P('text=Staff ID or password is incorrect'), 'desktop wrong password');
@@ -477,7 +477,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('[data-act="k-sel:nt"]'); await p.click('#phone >> text=View history'); assert(await P('text=Dr. Priya Sharma · Follow-up'), "Nabin's own history (K12g)");
   await p.click('#phone >> text=Back to visit'); await p.click('[data-act="k-sel:as"]'); assert(await P('text=Start visit'), 'Anisha (K11)');
   await p.click('#phone >> text=Start visit'); assert(await P('.csheet >> text=Nabin Tamang is still with you') && !(await P("text=Doctor's note")), 'Y04: the desktop asks first too');
-  await p.click('#phone .csheet .btn:text-is("Keep it open and start Anisha\'s")'); assert(await P("text=Doctor's note") && await P('.k-row.sel >> text=With doctor') && await P('.k-row:has-text("Nabin Tamang") >> text=With doctor'), 'completing inline (K11b); Y04: Nabin stays with the doctor');
+  await p.click('#phone .csheet .btn:text-is("Keep it open and start Anisha\'s")'); assert(await P("text=Doctor's note") && await P('.k-row.sel >> text=With you') && await P('.k-row:has-text("Nabin Tamang") >> text=With you'), 'completing inline (K11b); Y04: Nabin stays with the doctor');
   await p.click('.radio-row:has-text("In 2 weeks")'); await p.click('.k-hd >> text=Complete visit'); assert(await P('.csheet >> text=Complete this visit?'), 'F05: desktop review sheet'); await p.click('#phone .csheet .btn.primary');
   assert(await P("text=Today's visit — complete") && await P('text=Aug 28 · 6 of 8 seen'), 'completed: read-only, the count moves (Y04: was 7 of 8, with Nabin auto-completed)');
   await p.click('.k-ni >> text=Reports'); assert(await P('text=Select a report') && await P('text=2 are waiting on you'), 'reports, nothing selected (K20a)');
@@ -488,7 +488,8 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   assert(await P('.toast >> text=CBC blood test released to Anisha Sharma.') && await P('.k-row.static:has-text("Anisha Sharma") >> text=Released by Dr. Priya Sharma'), 'desktop toast and Released today');
   await p.click('.toast >> text=Undo'); assert(await P('text=2 are waiting on you') && await p.evaluate(() => S.kRep === 'cbc' && !S.released.cbc) && await P('text=Release with follow-up request'), 'desktop Undo: pending and open again');
   await p.click('#phone >> text=Release with follow-up request'); await p.click('#phone .csheet .btn.primary'); assert(await P('text=1 is waiting on you') && await p.evaluate(() => !!S.released.cbc), 'desktop re-release');
-  await p.click('[data-act="k-rep:lipid"]'); await p.click("#phone >> text=View Kabita's history"); assert(await P('.k-row.sel:has-text("Kabita Gurung")') && await P('text=Back to visit'), 'T25: desktop history from the report');
+  await p.click('[data-act="k-rep:lipid"]'); await p.click("#phone >> text=View Kabita's history"); assert(await p.evaluate(() => S.screen) === 'kreports' && await P('text=Back to report') && await P('.k-detail >> text=Kabita Gurung'), 'T25 + field test: desktop history opens beside the report, not on the Queue');
+  await p.click('#phone >> text=Back to report'); assert(await P("text=View Kabita's history"), 'field test: Back to report returns to the report');
   await p.click('.k-ni >> text=Reports');
   await p.click('[data-act="k-rep:lipid"]'); assert(await p.evaluate(() => S.drRep) === 'lipid' && await p.isDisabled('#phone .btn:text-is("Release to Kabita")'), 'F01/R01: k-rep opens Kabita as drRep, undecided');
   await p.click('.radio-row:has-text("I need to see them again")'); await p.click('.radio-row:has-text("Everything is normal")');
@@ -502,7 +503,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   assert(await P('text=Visit complete') && await P('text=Follow-up in 2 weeks'), "Anisha's phone: visit complete, follow-up in 2 weeks advised");
   await p.evaluate(() => showApp('desk')); await p.click('.k-ni >> text=Profile'); assert(await P('text=NMC registration'), 'desktop profile (K30)');
   await p.click('#phone >> text=Change password'); assert(await P('text=Save password') && await P('text=Schedule changes'), 'account settings (K30b)');
-  await p.click('.k-ni >> text=Profile'); await p.click('#phone >> text=Sign out'); await p.click('#phone .csheet .btn.primary'); assert(await P('.k-card'), 'desktop sign out → the card');
+  await p.click('.k-ni >> text=Profile'); await p.click('#phone >> text=Sign out'); await p.click('#phone .csheet .btn.destructive'); assert(await P('.k-card'), 'desktop sign out → the card');
   // ---- Hospital staff web app: admin, front desk and HR, same day ----
   const signStaff = async (id, pw = 'clinica') => { await p.fill('#st-id', id); await p.fill('#st-pw', pw); await p.click('#phone >> text=Sign in'); };
   await p.evaluate(() => start('staff')); assert(await P('text=Hospital management — City Hospital'), 'staff sign-in (T00)');
@@ -555,16 +556,16 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   const tagCls = l => p.evaluate(l => [...document.querySelectorAll('#phone .tag')].filter(x => x.textContent.trim() === l).map(x => x.className).join('|'), l);
   await J('R01'); assert(await has('CH-2411') && await has('CH-2412') && await has('CH-1140'), 'arrivals show patient IDs: Rita CH-2411, Kabita CH-2412');
   await J('D02'); const q = await T();
-  assert(['Completed', 'With doctor', 'Waiting', 'Not arrived'].every(x => q.includes(x)) && !/\bDone\b/.test(q), 'queue tags: Completed / With doctor / Waiting / Not arrived');
+  assert(['Completed', 'With you', 'Waiting', 'Not arrived'].every(x => q.includes(x)) && !/\bDone\b/.test(q), 'queue tags: Completed / With you / Waiting / Not arrived');
   assert(/error/.test(await tagCls('Not arrived')) && /warn/.test(await tagCls('Waiting')), 'Not arrived is red, Waiting is amber');
   assert(await p.evaluate(() => [...document.querySelectorAll('#phone button')].find(b => /^Status/.test(b.textContent.trim()))?.getBoundingClientRect().height) < 60, 'status filter chip, normal height');
-  await J('K10'); assert(await has('With doctor') && !(await has('With you now')), 'desktop queue tags');
+  await J('K10'); assert(await has('With you') && !(await has('With you now')), 'desktop queue tags');
   await p.evaluate(() => { S.kSel = 'sk'; render(); }); assert(/error/.test(await tagCls('Not arrived')), 'Not arrived red in the desktop detail');
   await J('HR03c'); const lv = await T(); assert(['Pending', 'Approved', 'Denied'].every(x => lv.includes(x)), 'HR leave filter: Pending / Approved / Denied');
   for (const [id, body] of [['R10', "today's check-ins"], ['HR12', 'staff and leave requests'], ['T06', 'manage the hospital'], ['D07c', "today's queue"], ['K30c', "today's queue"]]) {
     await J(id); const txt = await p.textContent('.csheet');
-    const b = await p.evaluate(() => { const b = document.querySelector('.csheet .btn.primary'); return b && { t: b.textContent.trim(), img: !!b.querySelector('img'), bg: getComputedStyle(b).backgroundColor }; });
-    assert(txt.includes('Sign out of Clinica?') && txt.includes(body) && b?.t === 'Sign out' && b.img && b.bg === 'rgb(0, 102, 204)', `sign-out sheet ${id}: Brand button with a check, not red`);
+    const b = await p.evaluate(() => { const b = document.querySelector('.csheet .btn.destructive'); return b && { t: b.textContent.trim() }; });
+    assert(txt.includes('Sign out of Clinica?') && txt.includes(body) && b?.t === 'Sign out', `sign-out sheet ${id}: red Sign out (field test)`);
   }
   assert(await p.evaluate(() => getComputedStyle(document.querySelector('.scrim')).backgroundColor) === 'rgba(0, 0, 0, 0.4)', 'sheet scrim is 40%, not black');
   await J('R09'); assert(await has('Kiran Basnet') && await has('Sunita Thapa'), 'reception Patients, one row per visit');
@@ -624,6 +625,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   // Khalti + no reply → retry → booked once → hand-off → paid, with a receipt, in Profile › Payments
   await J('B04'); await p.click('.pay-tile:has-text("Khalti")'); assert(await has('NPR 800, to pay with Khalti'), 'F09/W01: Khalti chosen: "to pay with Khalti"');
   await p.evaluate(() => showCases()); await p.selectOption('[data-s="failNext"]', 'noreply'); await W(); await p.click('#phone >> text=Confirm booking');
+  assert(await P('.as >> text=Pay with Khalti') && await p.evaluate(() => S.screen) === 'review', 'field test: the wallet asks on Review, before anything is booked'); await p.click('.as-cancel');
   assert(await has('You have not been charged.') && await has('Trying again is safe'), 'W01/W14: no reply: not charged, retry is safe');
   await W(); await p.click('.cta >> text=Try again'); assert(await P("text=You're booked once") && await P('.as >> text=Pay with Khalti'), 'W14: booked once, then the Khalti hand-off');
   await p.click('.as a.as-btn'); await p.waitForTimeout(100);
@@ -906,7 +908,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   assert((await p.$$eval('#phone .doc-where', e => e.map(x => x.textContent))).every(x => x.includes('Hillview')), 'hospital filter: only Hillview rows');
   await J('B02'); await p.evaluate(() => { S.hStatus.lk = 'suspended'; render(); }); assert(!(await P('.doc-where:has-text("Lakeside")')), 'a suspended hospital drops out of search');
   await J('B02'); await p.click('[data-act="doctor:dk"]'); await p.click('.pick.time:not([disabled]) >> nth=0'); await p.click('.cta .btn');
-  assert(await P('text=Confirmed by Hillview Hospital')||await P('text=staff confirm'), 'MH: Review says how Hillview confirms');
+  assert(!(await P('#phone .item-title:text-is("Confirmation")')), 'field test: no Confirmation row under the wallets on Review');
   await p.click('.pay-tile:has-text("Pay at reception")'); await p.waitForTimeout(450); await p.click('#phone >> text=Confirm booking'); await p.waitForTimeout(300);
   assert(await P('text=Request sent') && await P('text=Waiting for Hillview Hospital to confirm'), 'MH07: desk-confirmed hospital sends a request');
   await p.waitForTimeout(8500); assert(await has('Hillview Hospital confirmed your visit'), 'MH07: the desk confirms');
@@ -928,6 +930,28 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.evaluate(() => { S.bookFor = null; render(); });
   await J('HR02'); await p.click('#phone >> text=Edit'); await p.click('#phone >> text=Save changes'); assert(await has("Maya Tuladhar's record saved."), 'QA2: a seed record with no phone can be edited and saved');
   await J('D02w'); assert(await P('text=No clinic here today') && await P('text=never clash'), 'D02w: doctor workspace at a second hospital');
+  // Field test (2026-12-09, one IT professional)
+  await J('R01'); const tags = await p.$$eval('#phone .k-row .tag', e => e.map(x => x.textContent));
+  const rank = { 'With doctor': 0, Waiting: 1, 'Not arrived': 2, Completed: 3 }; assert(tags.every((t, i) => !i || rank[tags[i - 1]] <= rank[t]) && await P('text=/Expected \\d+:\\d+ (AM|PM) · Checked in/'), 'FT: arrivals ordered with doctor, waiting, not arrived, completed; expected and actual check-in');
+  await J('T05'); assert(await P('[role=columnheader]:has-text("Expected check-in")') && await P('[role=columnheader]:has-text("Checked in")') && !(await P('[role=columnheader]:text-is("Patient ID")')) && await P('.nm-col >> text=CH-1140'), 'FT: one Patient column with the ID under the name, and check-in columns');
+  await J('T01'); await p.fill('.st-date input', '2026-08-22'); assert(await P('text=The hospital is closed on Saturdays') && await P('.st-stat:has-text("Staff on leave")'), 'FT: dashboard by date — a Saturday is closed');
+  await p.fill('.st-date input', '2026-08-21'); assert(await P('text=/\\d+ of \\d+ patients? checked in/'), 'FT: each doctor\'s check-ins for the chosen day'); await p.evaluate(() => { S.stDay = null; render(); });
+  await J('HR13'); await p.click('[data-act="st-hcal:19"]'); assert(await P('text=Dr. Ramesh Shrestha · Casual leave') && await P('text=See request'), 'FT: HR calendar lists a day');
+  await J('HR04'); assert(!(await has('can decide')), 'FT: no note on who can decide'); await p.click('#phone >> text=Approve'); assert(await P('.csheet >> text=Approve 3 days of leave for Prasant?') && !(await has('is told straight away')), 'FT: a short leave confirmation');
+  await p.keyboard.press('Escape');
+  await J('K20'); await p.click('#phone >> text=Everything is normal'); assert(await P('.btn.tertiary:text-is("Use suggested text")'), 'FT: Use suggested text is a text button');
+  assert(await p.isVisible('.tips-fab summary') && !(await p.isVisible('.panel >> text=Test data and tips')), 'FT: test data and tips float on the right, out of Edge cases');
+  // Field test 2 (2026-12-10)
+  await J('B03'); await p.click('#phone >> text=Add to compare'); assert(await has('added to compare') && await has('See up to 3 doctors') === false && await has('Find one more doctor'), 'FT2: Add to compare says what happened and what next');
+  await p.evaluate(() => { S.toast = null; render(); });
+  await J('D02'); const dt = await p.$$eval('#phone .list .tag', e => e.map(x => x.textContent)); const dr = { 'With you': 0, Waiting: 1, 'Not arrived': 2, Completed: 3 };
+  assert(dt[0] === 'With you' && !dt.includes('With doctor') && dt.every((t, i) => !i || dr[dt[i - 1]] <= dr[t]), 'FT2: doctor queue: With you, waiting, not arrived, completed');
+  await J('D06'); await p.click('#phone >> text=Everything is normal'); assert(await P('.btn.tertiary:text-is("Use suggested text")'), 'FT2: mobile Use suggested text is a text button');
+  await J('HR06b'); assert(await p.$$eval('.st-hist', e => e.length) >= 2, 'FT2: leave history, one padded row per entry');
+  await J('T02c'); await p.click('.st-chips >> text=Edit'); assert(await p.evaluate(() => S.screen === 'sadd' && /@cityhospital\.np$/.test(S.stAdd.email)), 'FT2: Edit from Doctors, email prefilled');
+  await J('T03b'); await p.click('.st-chips >> text=Edit'); await p.fill('#ad-name', 'Skin clinic'); await p.click('#phone >> text=Save changes');
+  assert(await has('Skin clinic has been updated'), 'FT2: a department can be edited'); await p.click('#phone >> text=View department'); assert(await P('h1:has-text("Skin clinic")') && await has('Dr. Bikash Thapa'), 'FT2: renamed, its doctors stay');
+  await p.evaluate(() => { S.stDeptEd = {}; S.toast = null; render(); });
   // Responsive pass: no frame scrolls the page sideways at tablet or phone width (tables scroll inside themselves)
   for (const w of [900, 390]) { const q = await b.newPage({ viewport: { width: w, height: 900 } }); q.on('pageerror', e => errs.push(e.message)); await q.goto(process.env.URL || 'http://localhost:5173'); await q.waitForTimeout(600);
     const wide = await q.evaluate(() => frameIds().filter(n => { jumpTo(n); return document.documentElement.scrollWidth > innerWidth + 1; }));

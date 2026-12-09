@@ -5,11 +5,6 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 
 ## In progress
 
-### T-008 Multi-hospital platform (spec + 30 patient problems)
-- Priority: high. Status: PR #15 open (pushed 2026-12-09 with the user's OK), QA round fixed (`c94f6b0`), awaiting the user's review. Don't merge without the user: `main` deploys production.
-- Accept: user reviews the preview deploy; CI green.
-- Follow-ups: T-009, T-010, I-009, I-010.
-
 ## Pending
 
 ### T-002 Retake the case study's section 16 "after" screenshots
@@ -41,6 +36,11 @@ Product-level findings (F/R/T/V/W/Y/Z IDs) are tracked in `../FIXES.md`, not her
 - Planned in the case study (6 participants, 2 days); not run. Not a code task.
 
 ## Done
+
+### T-008 Multi-hospital platform (spec + 30 patient problems)
+- Priority: high. Status: done. PR #15 merged 2026-12-09 on the user's instruction ("deploy everything to production"), merge `3e64395`; Vercel production deploy completed and serves the new bundle.
+- Accept: user reviews the preview deploy; CI green.
+- Follow-ups: T-009, T-010, I-009, I-010.
 
 ### T-001 Commit the narrated demo video and the memory system
 - Done 2026-12-09 in `ff33ac1` on `feat/multi-hospital` (user's overnight go-ahead), shipped with the T-008 PR.
