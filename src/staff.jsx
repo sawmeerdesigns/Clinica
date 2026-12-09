@@ -5,13 +5,13 @@
 import { Children, Fragment, cloneElement } from 'react';
 import { Phone, btn, digits, empty, listItem, masked, range, start, support } from './app.jsx';
 import { T, acts, say, src } from './ask.jsx';
-import { bar, initials, label, row, rows, sk, tag, when } from './booking.jsx';
+import { bar, hStatus, initials, label, row, rows, sk, tag, when } from './booking.jsx';
 import { csheet, notice, setting, signoutSheet } from './care.jsx';
 import { $phone, A, ACTIONS, FLOW, NUM, ORDER, OVERLAY, S, SCREENS, after, back, every, extraState, go, later, mount, onPhone, paint, render, reset, sepJoin, toast, toastClear } from './core.jsx';
 import { DR_HISTORY, DR_PATIENTS, EXTRA_STATE_DR, draftCue, drField, drRadio, drStatus, drTime, drToday, showApp } from './doctor.jsx';
 import { field, list } from './health.jsx';
 import { ring } from './meds.jsx';
-import { ARR, ARR_STATE, CITY, COVER, hospOf, DEPTS, DOCTORS, PLAIN, SYMPTOMS, TODAY, dayAt, dayLabel, mdOf, phoneOf } from './data.js';
+import { ARR, ARR_STATE, CITY, COVER, hospOf, DEPTS, DOCTORS, HOSPITALS, PLAIN, SYMPTOMS, TODAY, dayAt, dayLabel, elsewhere, mdOf, phoneOf } from './data.js';
 
 // ---------- data ----------
 export const ROLES = {
@@ -25,6 +25,8 @@ export const ROLES = {
   // T23: a trustee reads the dashboard and departments and changes nothing. Trustees aren't staff, so they're not in the directory or Assign roles.
   trustee: ['Trustee', 'Reads the hospital dashboard and departments; changes nothing', ['Hospital-wide dashboard', 'Departments, with who covers a closed one', 'Not included: adding, editing or registering anything']],
   admin: ['Hospital administrator', 'Sees hospital-wide dashboards, doctors and departments', ['Hospital-wide dashboard and reports', 'Full doctor roster and departments', 'Settings, including adding doctors and assigning roles']],
+  // Multi-hospital (spec: platform level vs hospital level): Clinica's own operator, not hospital staff, so never in Assign roles.
+  platform: ['Platform admin', 'Approves, suspends and reactivates hospitals on Clinica', ['Every hospital on the network and its status', 'Doctor and department counts per hospital', 'Not included: patient records, queues and staff records']],
 };
 // id: initials, name, job title, department, access role, employee ID, joined
 // W20: the doctors come from the one doctor list (data.js); the rest of the staff are listed here.
@@ -62,9 +64,11 @@ export const leaveDays = l => { const c = spanDays(l.from, l.to), w = spanDays(l
   return `${c} calendar day${c === 1 ? '' : 's'} · ${w} working day${w === 1 ? '' : 's'}`; };
 // Days missed in August with no leave request behind them (the only days not worked out from requests).
 export const ABSENT = { sk: [25, 27], nl: [27] };
-export const SIGN_IDS = { 'CH-ADM-04': 'rk', 'CH-FD-12': 'sbr', 'CH-HR-03': 'ab', 'CH-TRS-01': 'tb' };
+export const SIGN_IDS = { 'CH-ADM-04': 'rk', 'CH-FD-12': 'sbr', 'CH-HR-03': 'ab', 'CH-TRS-01': 'tb', 'CL-PA-01': 'pa' };
 // T23: the board's read-only sign-in, kept off the staff list.
 export const TRUSTEES = [{ id: 'tb', ini: 'BK', name: 'Bimala Karki', title: 'Trustee', dept: 'Board of trustees', access: 'trustee', emp: 'CH-TRS-01', joined: 'Jan 2020' }];
+// Multi-hospital: the platform admin works for Clinica, not City Hospital — the same sign-in page, kept off every hospital's staff list.
+export const PLATFORM = [{ id: 'pa', ini: 'KA', name: 'Kamal Adhikari', title: 'Platform admin', dept: 'Clinica', access: 'platform', emp: 'CL-PA-01', joined: 'Aug 2026' }];
 
 export const EXTRA_STATE_ST = () => ({
   stMe: null, stErr: false, stForgot: false, stHoliday: false, stAccess: {}, stDocs: [], walk: {}, ckAt: {},
@@ -84,6 +88,8 @@ export const EXTRA_STATE_ST = () => ({
   stStaff: [], stNew: {}, stNewErr: {}, // Add staff
   stCover: {}, // Phase 6: who covers a closed department (department → doctor id); COVER in data.js is the default
   stCalM: 7, stCalDay: null, // attendance calendar: month shown (0 = Jan) and the day tapped
+  tok: {}, // Multi-hospital (reception): queue tokens handed out today, patient → number
+  paAsk: null, paAudit: [], // platform admin: the status change waiting on its confirm sheet; every status change, newest first
 });
 extraState(EXTRA_STATE_ST, ORDER.staff);
 export const wkFilled = () => ['name', 'phone', 'age', 'h', 'w', 'doc', 'reason', 'note'].some(k => String(S.wk[k] || '').trim()); // T21: a half-filled walk-in
@@ -93,12 +99,12 @@ export const STAFF_START = () => ({ app: 'staff', screen: 'ssignin', signedIn: t
 export const people = () => [...STAFF, ...S.stDocs.map(d => ({ ...d, title: 'Doctor', dept: d.spec, access: 'doctor', emp: d.emp, joined: d.joined || 'Aug 2026' })), ...S.stStaff]
   .map(p => ({ ...p, ...S.stEdits[p.id] })) // F18/R19/T13, F06: a record's later edits
   .map(p => ({ ...p, access: S.stAccess[p.id] || p.access, dept: S.stMoved[p.id] ? deptName(S.stMoved[p.id]) : p.dept }));
-export const person = id => people().find(p => p.id === id) || TRUSTEES.find(p => p.id === id);
+export const person = id => people().find(p => p.id === id) || [...TRUSTEES, ...PLATFORM].find(p => p.id === id);
 export const readOnly = () => stMe()?.access === 'trustee'; // T23: every data-changing control is hidden
 export const isSeed = p => STAFF.some(x => x.id === p.id);
 export const seedEmail = p => `${p.name.replace(/^Dr\.\s*/, '').toLowerCase().replace(/\s+/g, '.')}@cityhospital.np`; // the hospital's own address for staff on its books
 export const stMe = () => person(S.stMe);
-export const stHome = () => ({ admin: 'sdash', trustee: 'sdash', desk: 'sarr', nurse: 'sarr', hr: 'shdash' })[stMe()?.access] || 'ssignin';
+export const stHome = () => ({ admin: 'sdash', trustee: 'sdash', desk: 'sarr', nurse: 'sarr', hr: 'shdash', platform: 'paov' })[stMe()?.access] || 'ssignin';
 export const roster = () => people().filter(p => p.title === 'Doctor');
 // OPD, (unused), duty, NMC registration, next free slot, reports waiting on them — from the one doctor list (data.js).
 export const docOf = id => { const d = S.stDocs.find(x => x.id === id), r = DOCTORS[id], e = S.stEdits[id] || {};
@@ -177,7 +183,7 @@ export function closure(k) {
 }
 // Who can sign in to what follows the job: the same access the existing staff with that title have.
 export const ACCESS_OF = { Doctor: 'doctor', 'Front desk': 'desk', 'HR manager': 'hr', Administrator: 'admin', Nurse: 'nurse', 'Lab technician': 'lab' }; // F08; Run 6 Y19
-export const signoutBody = { trustee: "You'll need to sign in again to see the dashboard.", desk: "You'll need to sign in again to see today's check-ins.", nurse: "You'll need to sign in again to see today's check-ins.", hr: "You'll need to sign in again to see staff and leave requests.", admin: "You'll need to sign in again to manage the hospital." };
+export const signoutBody = { trustee: "You'll need to sign in again to see the dashboard.", desk: "You'll need to sign in again to see today's check-ins.", nurse: "You'll need to sign in again to see today's check-ins.", hr: "You'll need to sign in again to see staff and leave requests.", admin: "You'll need to sign in again to manage the hospital.", platform: "You'll need to sign in again to manage the hospitals on Clinica." };
 
 // A patient as reception sees them today. Dr. Sharma's take their place in the queue from her app.
 export function arr(k) {
@@ -204,6 +210,17 @@ export function waitEst(doc, time, self) {
     && (!arr(k).time || mins(arr(k).time) < t)).length;
   return { ahead, min: Math.max(5, ahead * hospOf(doc).avg) };
 }
+// Multi-hospital (reception): a token per checked-in patient, in check-in order. Whoever was already in when the desk opened
+// holds the first numbers, by booked time (fixed from the day's starting data, so they never shift); each check-in or walk-in
+// then takes the next one, kept in S.tok.
+let dayIn;
+const DAY_IN = () => dayIn ||= [...Object.keys(ARR_STATE).filter(k => ARR_STATE[k] !== 'notarrived'),
+  ...Object.entries(EXTRA_STATE_DR().drq).filter(([, v]) => v !== 'notarrived').map(([k]) => k), 'as'].sort((a, b) => mins(DR_PATIENTS[a]?.time || ARR[a][4]) - mins(DR_PATIENTS[b]?.time || ARR[b][4]));
+export const tokenOf = k => S.tok[k] || (arrSt(k) !== 'notarrived' && DAY_IN().indexOf(k) + 1) || null;
+export const nextTok = () => DAY_IN().length + Object.keys(S.tok).length + 1;
+// D-011 at the desk: the estimate, worded as one, beside the Waiting tag.
+export const waitText = k => { const a = arr(k), w = waitEst(a.doc, a.time, k);
+  return `Estimated wait: about ${w.min} min · ${w.ahead === 0 ? 'next in line' : `${w.ahead} before them`}`; };
 export const inis = n => n.replace(/^Dr\.\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // Patients: the records, plus anyone registered as new today.
@@ -229,12 +246,13 @@ export function histOf(k, visits, last) {
 export const NAV = {
   admin: [['Dashboard', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'sdash'], ['Doctors', 'dnav-doctors', 'dnav-doctors-active', 'sdocs'],
     ['Departments', 'dnav-departments', 'dnav-departments-active', 'sdepts'], ['Patients', 'snav-profile', 'snav-profile-active', 'spats'],
-    ['Reception', 'dnav-reception', 'snav-checkin-active', 'sarr'], ['Staff', 'dnav-staff', 'icon-group-filled-action-20', 'sstaff'], ['Settings', 'dnav-settings', 'dnav-settings-active', 'sset']],
+    ['Reception', 'dnav-reception', 'snav-checkin-active', 'sarr'], ['Appointments', 'icon-schedule-secondary-20', 'icon-schedule-action-20', 'sappt'], ['Staff', 'dnav-staff', 'icon-group-filled-action-20', 'sstaff'], ['Settings', 'dnav-settings', 'dnav-settings-active', 'sset']],
   desk: [['Check-in', 'snav-checkin-active', 'snav-checkin-active', 'sarr'], ['Patients', 'snav-profile', 'snav-profile-active', 'spats']],
   nurse: [['Check-in', 'snav-checkin-active', 'snav-checkin-active', 'sarr']], // F08: their department's arrivals
   trustee: [['Dashboard', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'sdash'], ['Departments', 'dnav-departments', 'dnav-departments-active', 'sdepts']], // T23
   hr: [['Dashboard', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'shdash'], ['Staff', 'dnav-staff-primary', 'icon-group-filled-action-20', 'sstaff'],
     ['Leave requests', 'icon-schedule-secondary-20', 'dnav-leave-active', 'sleave'], ['Attendance', 'icon-calendar-month-secondary-20', 'dnav-attendance-active', 'satt']],
+  platform: [['Overview', 'dnav-dashboard-secondary', 'dnav-dashboard-active', 'paov'], ['Hospitals', 'dnav-departments', 'dnav-departments-active', 'pahosp']], // no Patients, Reception or Staff
 };
 // W04: anyone who also approves leave gets Leave requests beside their own pages.
 export const navOf = me => [...NAV[me.access], ...(me.access !== 'hr' && leaveOk(me.id) ? [NAV.hr[2]] : [])];
@@ -248,7 +266,7 @@ export function sSide() {
   const me = stMe(), root = secOf(S.screen);
   const menu = <div className="st-dd up" role="menu">{me.access === 'admin' ? <button className="st-opt" role="menuitem" data-act="st-go:sacct">Account settings</button> : null}
     <button className="st-opt" role="menuitem" data-act="st-signout">Sign out</button></div>;
-  return <aside className="k-side st"><div className="k-top"><p className="k-logo">Clinica</p><nav className="k-nav" aria-label="Main">{navOf(me).map(([l, i, ia, sc]) => sc !== root
+  return <aside className="k-side st"><div className="k-top"><div><p className="k-logo">Clinica</p>{/* Multi-hospital: whose workspace this is */}<p className="dr-body tertiary">{me.access === 'platform' ? 'Platform · all hospitals' : HOSPITALS.ch.name}</p></div><nav className="k-nav" aria-label="Main">{navOf(me).map(([l, i, ia, sc]) => sc !== root
     ? <a key={sc} href="#" className="k-ni" data-act={`st-go:${sc}`}>{img(i)}{l}</a>
     : S.screen === sc ? <span key={sc} className="k-ni on" aria-current="page">{img(ia)}{l}</span> // below the section root, the active item leads back to it
       : <a key={sc} href="#" className="k-ni on" aria-current="page" data-act={`st-go:${sc}`}>{img(ia)}{l}</a>)}</nav></div>
@@ -319,10 +337,19 @@ export const end4 = a => (a.phone.match(/(\d{4})$/) || [])[1];
 export const arrRow = k => {
   const a = arr(k), st = arrSt(k), past = st === 'done', who = [ageOf(a) && `${ageOf(a)} yrs`, end4(a) && `phone ending ${end4(a)}`].filter(Boolean).join(' · ');
   return <button className={`list-item k-row ${S.stHi === k ? 'sel' : ''}`} id={`arr-${k}`} data-act={`st-arr:${k}`}><span className="avatar" aria-hidden="true">{a.ini}</span>
-    <span className="dq-t"><span className={`h-s ${past ? 'past' : ''}`}>{a.name}</span>{pid(k) || who ? <span className="st-pid">{[pid(k), who].filter(Boolean).join(' · ')}</span> : null}
+    <span className="dq-t"><span className={`h-s ${past ? 'past' : ''}`}>{a.name}</span>{pid(k) || who || tokenOf(k) ? <span className="st-pid">{[tokenOf(k) && `Token ${tokenOf(k)}`, pid(k), who].filter(Boolean).join(' · ')}</span> : null}
       <span className="dq-r">{dname(a.doc)} · {deptName(deptKOf(a.doc)) || person(a.doc)?.dept} · {docOf(a.doc)[0]}</span>
-      <span className="dq-m"><span className={past ? 'past' : 'now'}>{a.time}</span></span></span>{sTag(ARR_TAG[st])}</button>;
+      <span className="dq-m"><span className={past ? 'past' : 'now'}>{a.time}</span>{st === 'waiting' ? <span className="dr-body tertiary">{waitText(k)}</span> : null}</span></span>{sTag(ARR_TAG[st])}</button>;
 };
+
+// Multi-hospital (spec: doctor affiliations): the same doctor's listings at other hospitals. Read-only here — each hospital sets its own schedule.
+export const affil = id => { const o = DOCTORS[id] ? elsewhere(id) : [];
+  return o.length ? sSec('Also works at', <>{sKV(o.map(x => [HOSPITALS[DOCTORS[x].h].name, DOCTORS[x].days]))}
+    <p className="dr-body tertiary">Read-only. Each hospital manages its own schedule; City Hospital can't change {dname(id)}'s days there.</p></>) : null; };
+// Platform admin: a hospital's status (booking.jsx hStatus: S.hStatus over data.js), and its doctors from the one listing table.
+export const PA_TAG = { active: ['Active', 'success'], pending: ['Pending approval', 'warn'], suspended: ['Suspended', 'error'], rejected: ['Rejected', 'neutral'] };
+export const docsAt = h => Object.values(DOCTORS).filter(d => d.h === h).length;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // ---------- screens ----------
 Object.assign(SCREENS, {
@@ -359,6 +386,19 @@ Object.assign(SCREENS, {
         <p className="dr-body tertiary">Who's on leave and why stays in HR — {readOnly() ? 'trustees see' : 'Administrator sees'} counts only.</p></section></>);
   },
 
+  // Multi-hospital (management analytics): today's appointments, every figure counted from the one arrivals list (F07), never typed.
+  // No-shows can't be told apart from late arrivals until the day ends, so Not arrived says how many are past their booked time.
+  sappt: () => {
+    const all = arrivals(), by = (ks, st) => ks.filter(k => arrSt(k) === st).length, walk = all.filter(k => arr(k).walkin).length, na = by(all, 'notarrived');
+    const late = all.filter(k => arrSt(k) === 'notarrived' && arr(k).time && mins(arr(k).time) < mins(now())).length;
+    return sPage(<>{sHead('Appointments', 'Aug 28, 2026 · City Hospital · counted from today\'s arrivals')}
+      {sStats([[all.length - walk, 'Booked', `Plus ${plural(walk, 'walk-in')}`], [all.length - na, 'Checked in', `${by(all, 'waiting')} waiting · ${by(all, 'with')} with a doctor`],
+        [by(all, 'done'), 'Completed', 'Seen and finished'], [na, 'Not arrived', `${late} past their appointment time`]])}
+      {sSec('By department', sKV(depts().map(([k, [, , ids]]) => { const ks = all.filter(x => ids.includes(arr(x).doc));
+        return [deptLabel(k), `${plural(ks.length, 'patient')} · ${ks.length - by(ks, 'notarrived')} checked in · ${by(ks, 'done')} completed · ${by(ks, 'notarrived')} not arrived`]; })))}
+      <p className="dr-body tertiary">The same list Reception and the dashboard use, so the numbers agree. Walk-ins count as checked in from the moment they're registered.</p></>);
+  },
+
   sdocs: () => {
     const all = roster(), on = all.filter(d => duty(d.id) === 'on').length;
     let list = filtered(byQ(all, d => d.name, d => d.dept), { dept: d => d.dept, status: d => DUTY[duty(d.id)][0] });
@@ -380,7 +420,7 @@ Object.assign(SCREENS, {
     const v = x => x || <>{NOT_SET} · <a href="#" className="st-a" data-act={`st-editdoc:${d.id}`}>Add</a></>;
     return sPage(<>{sBack('Doctors', 'sdocs')}{sWho(d.ini, d.name, `${d.dept}${opd ? ` · ${opd}` : ''}`, sTag(DUTY[st]))}
       {sSec('Details', sKV([['NMC registration', v(nmc)], ['OPD', v(opd)], ['Phone', v(d.phone)], ['Email', v(extra ? d.email : d.email || seedEmail(d))], ['Working days', v(extra ? d.days : d.days || DOCTORS[d.id]?.days)]]))}
-      {sSec('Today', sKV([['Patients today', ptToday(d.id)], ['Reports pending', repsOf(d.id)], ['Next available slot', st === 'on' ? slot : st === 'leave' ? 'On leave' : notIn(d.id)]]))}</>);
+      {sSec('Today', sKV([['Patients today', ptToday(d.id)], ['Reports pending', repsOf(d.id)], ['Next available slot', st === 'on' ? slot : st === 'leave' ? 'On leave' : notIn(d.id)]]))}{affil(d.id)}</>);
   },
 
   sdepts: () => sPage(<>{sHead('Departments', `${depts().length} departments · ${new Set([...roster().map(d => docOf(d.id)[0]), ...S.stDepts.map(d => d.opd)].filter(Boolean)).size} OPDs · City Hospital`, // R29/F26: both counted, not typed
@@ -433,7 +473,7 @@ Object.assign(SCREENS, {
 
   sset: () => {
     const g = (t, items) => sSec(t, <div className="mt-list">{sepJoin(items.map(([i, a, b, act]) => listItem(i, a, b, act)))}</div>);
-    return sPage(<><h1 className="k-h2">Settings</h1>
+    return sPage(<><div className="st-ttl"><h1 className="k-h2">Settings</h1><p className="dr-sub">City Hospital's workspace. Staff here see only City Hospital's patients, doctors and records; other hospitals on Clinica manage their own.</p></div>
       {g('Staff & roles', [['icon-person.svg', 'Add a doctor', 'New doctor, specialty and department', 'st-go:sadd'], ['lt-lock.svg', 'Assign roles', 'Change what a staff member can access', 'st-go:sroles']])}
       {g('Hospital', [['lt-hospital.svg', 'Hospital details', 'Name, address and working hours', 'st-go:shosp'], ['lt-document.svg', 'Departments', "OPDs and who's assigned to them", 'st-go:sdepts']])}
       {/* R16/T18/W09: every role change — who, when, from → to, and who made it. W08: a reopened leave request too */}
@@ -476,7 +516,7 @@ Object.assign(SCREENS, {
     return sPage(<>{S.stFrom === 'sperson' ? sBack(person(S.stWho[0]).name, 'sperson') : sBack('Assign roles', 'sroles')}{sWho(one ? one.ini : who.length, one ? one.name : who.map(p => p.name).join(' and '), sub, null, 'dr-h1')}
       {/* F19/W04: the one-role rule, stated; leave approvals are an add-on instead of a switch */}
       <section className="stack16"><h2 className="st-sec">Access role</h2><p className="dr-body">One access role each — switching replaces what they can do now. To let someone approve leave without switching, tick “Also approves leave”.</p>
-        <div className="mt-list" role="radiogroup" aria-label="Access role">{sepJoin(Object.entries(ROLES).filter(([k]) => k !== 'trustee').map(([k, [l, d]]) =>
+        <div className="mt-list" role="radiogroup" aria-label="Access role">{sepJoin(Object.entries(ROLES).filter(([k]) => !['trustee', 'platform'].includes(k)).map(([k, [l, d]]) =>
         <button className="st-role" role="radio" aria-checked={pick === k} data-act={`st-pick:${k}`}><span className="dq-t"><span className="st-nm">{l}</span><span className="dr-body">{d}</span></span><span className="ring"></span></button>))}</div>
         {pick === 'hr' ? null : <div className="stack8"><label className="st-acc" style={{ cursor: 'pointer' }}>{cbBtn(S.stLv.on, 'st-lvok', 'Also approves leave')}<span className="dq-t"><span className="st-nm">Also approves leave</span>
           <span className="dr-body">Leave requests only — not the staff directory or contact details</span></span></label>
@@ -517,11 +557,12 @@ Object.assign(SCREENS, {
 
   scheck: () => {
     const k = S.stId, a = arr(k), st = arrSt(k);
-    const right = S.ckAt[k] ? sOk(`Checked in at ${S.ckAt[k]}`) : st === 'notarrived' ? btn('Check in', 'st-checkin', { size: 'l', kind: 'primary hug' }) : sTag(ARR_TAG[st]);
+    const right = S.ckAt[k] ? sOk(`Checked in at ${S.ckAt[k]}${tokenOf(k) ? ` · Token ${tokenOf(k)}` : ''}`) : st === 'notarrived' ? btn('Check in', 'st-checkin', { size: 'l', kind: 'primary hug' }) : sTag(ARR_TAG[st]);
     const dk = S.wkDesk[k]; // T09/V10: what the desk typed stays beside the booking's reason
     return sPage(<>{sBack("Today's arrivals", 'sarr')}{sWho(a.ini, a.name, a.info, right)}
       {dk ? notice('info', `Matched to ${pid(k)}`, `${a.name} already has a booking at ${a.time} — check in on it rather than adding a second visit. What you typed is kept below.`) : null}
-      {sSec('Visit details', sKV([[a.walkin ? 'Walk-in for' : 'Booked with', `${dname(a.doc)} · ${docOf(a.doc)[0]}`], [a.walkin ? 'Arrived' : 'Appointment time', a.time], ['Reason for visit', a.reason],
+      {sSec('Visit details', sKV([[a.walkin ? 'Walk-in for' : 'Booked with', `${dname(a.doc)} · ${docOf(a.doc)[0]}`], [a.walkin ? 'Arrived' : 'Appointment time', a.time],
+        ...(tokenOf(k) ? [['Token', tokenOf(k)]] : []), ...(st === 'waiting' ? [['Estimated wait', <>{waitText(k).replace('Estimated wait: a', 'A')}<br /><span className="dr-body">An estimate — it changes if a visit runs long.</span></>]] : []), ['Reason for visit', a.reason],
         ...(dk?.reason ? [['Told the desk today', dk.reason]] : []), ...(a.note || dk?.note ? [['Note for doctor', a.note || dk.note]] : []), ['Phone', a.phone]]))}
       {a.hist.length ? sSec('Recent visits', sHist(a.hist)) : null}</>);
   },
@@ -568,6 +609,27 @@ Object.assign(SCREENS, {
       {btn('None of these — register as new patient', 'st-asnew', { size: 'l' })}</div>, 'narrow');
   },
 
+  // ----- Platform admin (multi-hospital spec: platform level) -----
+  // Network-level counts only: no patient, queue or staff records (spec: the platform admin doesn't see hospital data).
+  paov: () => { const hs = Object.keys(HOSPITALS), n = st => hs.filter(h => hStatus(h) === st).length;
+    return sPage(<>{sHead('Overview', `Clinica network · ${plural(hs.length, 'hospital')} · ${new Set(hs.flatMap(h => HOSPITALS[h].depts)).size} departments`)}
+      {sStats([[n('active'), 'Active', 'Patients can book'], [n('pending'), 'Pending approval', 'Not bookable yet'], [n('suspended'), 'Suspended', 'New bookings paused']])}
+      {sSec('Doctors and departments', sKV(hs.map(h => [HOSPITALS[h].name, `${plural(docsAt(h), 'doctor')} · ${HOSPITALS[h].depts.join(', ')}`])))}
+      <p className="dr-body tertiary">Counts only. Patient records stay with each hospital, and the platform admin can't open them.</p></>); },
+
+  pahosp: () => { const hs = Object.keys(HOSPITALS), pend = hs.filter(h => hStatus(h) === 'pending').length;
+    const acts = (h, st) => ({ pending: <><button className="btn primary st-m" data-act={`pa-set:${h}|active`}>Approve</button><button className="btn destructive st-m" data-act={`pa-ask:${h}|rejected`}>Reject</button></>,
+      active: <button className="btn secondary st-m" data-act={`pa-ask:${h}|suspended`}>Suspend</button>, suspended: <button className="btn secondary st-m" data-act={`pa-set:${h}|active`}>Reactivate</button> })[st] || null;
+    return sPage(<>{sHead('Hospitals', `${plural(hs.length, 'hospital')}${pend ? ` · ${pend} waiting for approval` : ''}`)}
+      <div className="st-rows">{sepJoin(hs.map(h => { const x = HOSPITALS[h], st = hStatus(h);
+        return <div className="list-item st-dr static" id={`pa-${h}`}><span className="dq-t"><span className="st-nm">{x.name}</span>
+          <span className="dr-body">{x.area} · {x.joined ? `joined ${x.joined}` : 'applied to join'} · {plural(docsAt(h), 'doctor')} · {x.depts.join(', ')}</span>
+          {st === 'suspended' ? <span className="dr-body tertiary">Patients can't book here; bookings already made are kept.</span> : null}</span>
+          {sTag(PA_TAG[st])}<span className="st-chips">{acts(h, st)}</span></div>; }))}</div>
+      {/* the role-change audit pattern (R16/T18/W09): who, from → to, who changed it and when */}
+      {sSec('Status changes', S.paAudit.length ? <div className="mt-list">{sepJoin(S.paAudit.map(a => row('lt-hospital.svg', `${a.who}: ${a.from} → ${a.to}`, `Changed by ${a.by} · Today, ${a.at}`)))}</div>
+        : <p className="dr-body tertiary">No status changes yet. Approvals, suspensions and reactivations are listed here with who made them and when.</p>)}</>); },
+
   // ----- HR -----
   sstaff: () => {
     const all = people(), status = staffStatus;
@@ -596,7 +658,7 @@ Object.assign(SCREENS, {
         ...(p.start || !isSeed(p) ? [['Grade', v(p.grade)], ['Council number', v(p.council)]] : []), ...(p.addedBy ? [['Added by', `${p.addedBy}, today`]] : []),
         ['Access', <>{accessText(p)}{admin ? <> · <a href="#" className="st-a" data-act={`st-role:${p.id}`}>Change</a></> : null}<br /><span className="dr-body">{ROLES[p.access][1]}</span></>], // Run 7: what it covers, without opening Change
         ...ls.map(k => [LEAVES[k].type, `${leaveSpan(LEAVES[k])} · ${LEAVE_TAG[S.leave[k]][0]}`])]))}
-      {sSec('Contact', sKV([['Phone', v(p.phone)], ['Email', p.email || (isSeed(p) ? seedEmail(p) : NOT_SET)]]))}</>);
+      {sSec('Contact', sKV([['Phone', v(p.phone)], ['Email', p.email || (isSeed(p) ? seedEmail(p) : NOT_SET)]]))}{affil(p.id)}</>);
   },
 
   // Add staff — one form for HR and the administrator, any role (Figma 631:273). Doctors also join the roster.
@@ -783,6 +845,7 @@ export function wkDoc() {
 
 // ---------- behaviour ----------
 export function sGo(sc, from = null) {
+  if (stMe()?.access === 'platform' && !NAV.platform.some(n => n[3] === sc)) sc = 'paov'; // spec: the platform admin never opens hospital records
   const was = secOf(S.screen);
   S.stFrom = from;
   if (secOf(sc) !== was) Object.assign(S, { stQ: '', stF: {}, stSort: '', stRange: [] }); // each list starts unfiltered
@@ -813,6 +876,10 @@ Object.assign(OVERLAY, {
     return csheet(`Switch ${who.map(p => p.name).join(' and ')} to ${to[0]}?`,
       `${who.map(p => `${p.name} stops being ${ROLES[p.access][0]}`).join('; ')}. They lose: ${lose.join('; ')}. To add leave approvals without losing anything, go back and tick “Also approves leave” instead.`,
       btn(`Switch to ${to[0]}`, 'st-saverole-ok'), goBack()); },
+  // Platform admin: suspending or rejecting says what it means for patients first.
+  pastatus: () => { const [h, to] = S.paAsk, n = HOSPITALS[h].name;
+    return to === 'rejected' ? csheet(`Reject ${n}?`, `${n} stays out of patient search and can't take bookings. Its application stays on the list as Rejected.`, btn('Reject hospital', 'pa-ok', { kind: 'destructive' }), goBack())
+      : csheet(`Suspend ${n}?`, `Patients can't book at ${n} while it's suspended, and it leaves patient search. Bookings already made are kept. You can reactivate it at any time.`, btn('Suspend hospital', 'pa-ok', { kind: 'destructive' }), goBack()); },
   // R06: adding a doctor without an OPD or working days asks first.
   stnoopd: () => { const f = S.stAdd, miss = [!f.opd && 'an OPD', !(f.days || '').trim() && 'working days'].filter(Boolean).join(' or ');
     return csheet(`Save without ${miss}?`, "Until they're set, patients can't book this doctor and the roster can't show them on duty. Their page will say “Not set”, with an Add link.",
@@ -825,12 +892,12 @@ export const sRe = () => render();
 export const drJoin = (k, w) => { DR_PATIENTS[k] = { name: w.name, ini: w.ini, info: w.info, reason: w.note ? `${w.reason}. Desk note: ${w.note}` : w.reason, short: w.reason, time: w.time, hist: '' }; DR_HISTORY[k] = w.hist; };
 export function addWalkIn(rec) {
   const k = `w${Object.keys(S.walk).length + 1}`, w = { ...rec, time: now(), walkin: true };
-  S.walk[k] = w;
+  S.walk[k] = w; S.tok[k] = nextTok(); // a walk-in is checked in as they're registered
   if (w.doc === 'ps') { drJoin(k, w); S.drq[k] = 'waiting'; }
   else S.rq[k] = 'waiting';
   S.wk = { type: 'new' }; S.wkErr = {}; S.stQ = ''; S.stF = {}; // back to the full list, with the new row in it
   // F12/R14/T20: say who was added to whose queue, with their ID, and highlight the row (mount.sarr scrolls it into view).
-  toast(`${w.name} (${pid(k)}${w.isNew ? '' : ', matched record'}) added to ${dname(w.doc)}'s queue.`);
+  toast(`${w.name} (${pid(k)}${w.isNew ? '' : ', matched record'}) added to ${dname(w.doc)}'s queue · Token ${S.tok[k]}.`);
   sGo('sarr'); S.stHi = k; sRe();
 }
 mount.sstaff = () => { if (S.stHi) document.getElementById(`st-row-${S.stHi}`)?.scrollIntoView({ block: 'center' }); }; // F26
@@ -858,6 +925,14 @@ Object.assign(ACTIONS, {
     sGo(stHome());
   },
   'st-forgot': () => { S.stForgot = true; render(); },
+  // Platform admin: Approve and Reactivate act straight away; Suspend and Reject ask first (pastatus). Patient search follows (booking.jsx live()).
+  'pa-ask': arg => { S.paAsk = arg.split('|'); S.sheet = 'pastatus'; render(); },
+  'pa-ok': () => ACTIONS['pa-set'](S.paAsk.join('|')),
+  'pa-set': arg => { const [h, to] = arg.split('|'), n = HOSPITALS[h].name, from = PA_TAG[hStatus(h)][0];
+    S.hStatus = { ...S.hStatus, [h]: to }; S.paAudit.unshift({ who: n, from, to: PA_TAG[to][0], by: stMe().name, at: now() });
+    Object.assign(S, { sheet: null, paAsk: null });
+    toast({ active: from === 'Suspended' ? `${n} reactivated. Patients can book there again.` : `${n} approved. Patients can now find and book it.`,
+      suspended: `${n} suspended. Patients can't book there; bookings already made are kept.`, rejected: `${n} rejected. It stays out of patient search.` }[to]); render(); },
   'st-signout': () => { Object.assign(S, { stMenu: null, sheet: 'stsignout' }); render(); },
   'st-signout-ok': () => { Object.assign(S, { stMe: null, stMenu: null, sheet: null, stack: [], screen: 'ssignin' }); render(); },
   'st-go': sc => { // T21: coming back to a half-filled walk-in form says it was kept
@@ -926,8 +1001,8 @@ Object.assign(ACTIONS, {
   'st-checkin': () => { S.sheet = 'stcheck'; render(); }, // F11/T19: confirm first
   'st-checkin-ok': () => {
     const k = S.stId;
-    S.sheet = null; S.ckAt[k] = now();
-    toast(`${arr(k).name} checked in.`); // W03
+    S.sheet = null; S.ckAt[k] = now(); S.tok[k] = nextTok();
+    toast(`${arr(k).name} checked in · Token ${S.tok[k]}. Give them the number.`); // W03
     if (k === 'as') S.visitDay = 'checkedin'; // Anisha's phone shows her checked in
     else if (inDrQueue(k)) S.drq[k] = 'waiting'; // and Dr. Sharma's queue shows them waiting
     else S.rq[k] = 'waiting';
@@ -1032,28 +1107,32 @@ export const STAFF_NUM = {
   ssignin: s => s.stErr ? 'T00b' : 'T00',
   sdash: s => s.stHoliday ? 'T01b' : 'T01',
   sdocs: s => ({ dept: 'T02e', status: 'T02f', sort: 'T02g' })[s.stMenu] || (s.stQ ? 'T02b' : Object.values(s.stF).some(v => v.length) ? 'T02d' : 'T02'),
-  sdoc: () => 'T02c',
+  sdoc: s => s.stId === 'ps' ? 'T02h' : 'T02c',
   sdepts: () => 'T03', sdept: s => ({ gm: 'T03a', derm: 'T03b', paed: 'T03c', gyn: 'T03d', card: 'T03e' })[s.stId],
   sset: s => s.stAudit.length ? 'T04f' : 'T04', sadd: s => s.stAdded ? 'T04a2' : s.stFrom === 'sdocs' ? 'T04a3' : 'T04a', sroles: s => s.stSel.length ? 'T04b2' : 'T04b',
   srole: s => ({ sbr: 'T04c', rk: 'T04c2', ab: 'T04c3', ps: 'T04c4', mt: 'T04c5' })[s.stWho[0]] || 'T04c', sacct: () => 'T04d', shosp: () => 'T04e',
   spats: s => person(s.stMe)?.access === 'desk' ? 'R09' : ({ date: 'T05c', dept: 'T05d', doc: 'T05e' })[s.stMenu] || (s.stSort ? 'T05b' : 'T05'), spat: () => 'T05a',
   sadddept: s => s.stDeptAdded ? 'T03h' : Object.keys(s.stDeptErr).length ? 'T03g' : 'T03f',
   sarr: s => !arrivals().length ? 'R01b' : s.stQ ? 'R01c' : s.stMenu === 'status' ? 'R01d' : (s.stF.status || []).length ? 'R01e' : 'R01',
-  scheck: s => s.stId === 'st' ? (s.ckAt.st ? 'R08' : 'R07') : s.ckAt[s.stId] ? 'R03' : 'R02',
+  scheck: s => s.stId === 'st' ? (s.ckAt.st ? 'R08' : 'R07') : s.ckAt[s.stId] ? 'R03' : arrSt(s.stId) === 'waiting' ? 'RC01' : 'R02',
   swalk: s => s.wk.type === 'follow' ? 'R05' : s.wk.doc ? 'R04b' : 'R04', smatch: () => 'R06',
   sstaff: s => ({ role: 'HR01d', dept: 'HR01c', status: 'HR01e' })[s.stMenu] || (s.stDone ? 'HR11c' : Object.values(s.stF).some(v => v.length) ? 'HR01b' : 'HR01'),
-  sperson: s => person(s.stId)?.addedBy ? 'HR02b' : 'HR02', shdash: () => 'HR10', saddst: s => Object.keys(s.stNewErr).length ? 'HR11b' : 'HR11',
+  sperson: s => person(s.stId)?.addedBy ? 'HR02b' : s.stId === 'ps' ? 'HR02c' : 'HR02', shdash: () => 'HR10', saddst: s => Object.keys(s.stNewErr).length ? 'HR11b' : 'HR11',
   sleave: s => s.stMenu === 'status' ? 'HR03c' : (s.stF.status || []).length ? 'HR03d' : Object.values(s.leave).includes('pending') ? 'HR03' : 'HR03b',
   sreq: s => s.stId === 'ms' ? 'HR07' : s.lvHist?.[s.stId]?.length ? 'HR06b' : ({ pending: 'HR04', approved: 'HR05', denied: 'HR06' })[s.leave.pk],
+  sappt: s => s.stHoliday ? 'MS01b' : 'MS01',
+  paov: () => 'PA01', pahosp: s => s.hStatus.lk === 'suspended' ? 'PA04' : s.hStatus.rv === 'active' ? 'PA05' : 'PA02',
   satt: s => s.stMenu === 'sort' ? 'HR08c' : s.stSort ? 'HR08b' : 'HR08', satt1: s => s.stCalDay ? 'HR09b' : s.stCalM !== 7 ? 'HR09c' : 'HR09',
 };
 // The sign-out confirmation can sit over any staff screen.
 const SHEET_NUM = { stcheck: 'R02b', stleave: 'HR04b', strole: 'T04c6', stnoopd: 'T04a4' };
-for (const [k, f] of Object.entries(STAFF_NUM)) NUM[k] = s => s.sheet === 'stsignout' ? ({ admin: 'T06', desk: 'R10', hr: 'HR12' })[person(s.stMe)?.access] : SHEET_NUM[s.sheet] || f(s);
+for (const [k, f] of Object.entries(STAFF_NUM)) NUM[k] = s => s.sheet === 'stsignout' ? ({ admin: 'T06', desk: 'R10', hr: 'HR12', platform: 'PA07' })[person(s.stMe)?.access]
+  : s.sheet === 'pastatus' ? (s.paAsk[1] === 'rejected' ? 'PA06' : 'PA03') : SHEET_NUM[s.sheet] || f(s);
 
 export const SA = (x = {}) => () => ({ ...STAFF_START(), stMe: 'rk', screen: 'sdash', ...x });
 export const SD = (x = {}) => SA({ stMe: 'sbr', screen: 'sarr', ...x });
 export const SH = (x = {}) => SA({ stMe: 'ab', screen: 'sstaff', ...x });
+export const SP = (x = {}) => SA({ stMe: 'pa', screen: 'paov', ...x });
 later(() => { // the presets read the doctor's queue (doctor.jsx)
 FLOW.push(['Hospital staff — administrator', [
   ['T00', 'Sign in', 'Hospital staff', 'One sign-in for every staff role — the ID decides whether you land on the dashboard, check-in or the staff directory.', () => ({ ...STAFF_START() })],
@@ -1099,24 +1178,28 @@ FLOW.push(['Hospital staff — administrator', [
   ['T05d', 'Patients — Department filter open', 'Department', 'Departments with how many visits each.', SA({ screen: 'spats', stMenu: 'dept' })],
   ['T05e', 'Patients — Doctor filter open', 'Doctor', 'Doctors with how many visits each.', SA({ screen: 'spats', stMenu: 'doc' })],
   ['T06', 'Sign out', 'Sign out', 'Asks first. Signing out is reversible, so the button is Brand, not red.', SA({ sheet: 'stsignout' })],
+  ['T02h', 'Doctor — Dr. Priya Sharma', 'Opens Dr. Sharma', 'Multi-hospital: she also sees patients at Lakeside Medical Centre on Saturdays. Shown read-only — each hospital manages its own schedule.', SA({ screen: 'sdoc', stId: 'ps' })],
+  ['MS01', 'Appointments', 'Appointments', "Multi-hospital: today's booked, checked in, completed and not arrived, overall and by department — all counted from the same arrivals list as Reception, never typed. Not arrived says how many are past their time rather than guessing at no-shows.", SA({ screen: 'sappt' })],
+  ['MS01b', 'Appointments — nothing today', 'Public holiday', 'No arrivals, so every count is zero.', SA({ screen: 'sappt', stHoliday: true })],
 ]]);
 FLOW.push(['Hospital staff — front desk', [
-  ['R01', "Today's arrivals", 'Signs in as the front desk', "Every doctor's patients today. Dr. Sharma's rows follow her queue — Nabin with her, Anisha waiting.", SD()],
+  ['R01', "Today's arrivals", 'Signs in as the front desk', "Every doctor's patients today. Dr. Sharma's rows follow her queue — Nabin with her, Anisha waiting. Everyone checked in has a token; each waiting patient shows an estimated wait.", SD()],
   ['R01b', 'No arrivals today', 'Public holiday', 'Nothing booked — and walk-ins will still show up here.', SD({ stHoliday: true })],
   ['R01c', 'Search — “sunita”', 'Types “sunita”', 'Both Sunitas — Karki and Thapa, whose 5:15 booking is now listed — told apart by age and the last four digits of their phone. Search also takes a phone number, CH- ID or doctor.', SD({ stQ: 'sunita' })],
   ['R01d', 'Status filter open', 'Status', 'One status at a time, with how many patients are in each.', SD({ stMenu: 'status' })],
   ['R01e', 'Filtered — Not arrived', 'Status: Not arrived', 'The no-shows, the state most likely to need Reception.', SD({ stF: { status: ['Not arrived'] } })],
   ['R02', 'Check-in — Sunita Karki', 'Opens Sunita', 'Her booking, reason and last visit. Check in asks first, naming her.', SD({ screen: 'scheck', stId: 'sk' })],
-  ['R03', 'Checked in', 'Check in', "Sunita is checked in — and now Waiting in Dr. Sharma's queue on both of her apps.", SD({ screen: 'scheck', stId: 'sk', ckAt: { sk: '4:52 PM' }, drq: { ...EXTRA_STATE_DR().drq, sk: 'waiting' } })],
+  ['R03', 'Checked in', 'Check in', "Sunita is checked in with token 18, the next number today — and now Waiting in Dr. Sharma's queue on both of her apps.", SD({ screen: 'scheck', stId: 'sk', ckAt: { sk: '4:52 PM' }, tok: { sk: 18 }, drq: { ...EXTRA_STATE_DR().drq, sk: 'waiting' } })],
   ['R04', 'Register a walk-in', 'Register a walk-in', 'A patient without a booking, with age, sex, the reason and a note for the doctor. Enter adds them; Dr. Sharma\'s walk-ins join her own queue.', SD({ screen: 'swalk' })],
   ['R04b', 'Walk-in — choose a doctor', 'Types “General medicine”', 'A department, or a symptom like “fever”, lists its doctors on duty with how many are waiting — nobody is picked for you.', SD({ screen: 'swalk', wk: { type: 'new', doc: 'General medicine' } })],
   ['R05', 'Walk-in — follow-up', 'Follow-up visit', 'Once the name matches a record it says so — “Matched to CH-1956” — with their recent visits.', SD({ screen: 'swalk', wk: { type: 'follow', name: 'Kiran Basnet' } })],
   ['R06', 'Walk-in — is this Sunita?', 'Add to queue with a common name', 'Two records share the name — pick the right one before creating a duplicate.', SD({ screen: 'smatch', wk: { type: 'new', name: 'Sunita' }, stWho: ['sk', 'st'] })],
   ['R02b', 'Check in — confirm', 'Check in', 'Names who is being checked in — age, ID, the last four phone digits and the doctor — so the wrong Sunita can\'t be.', SD({ screen: 'scheck', stId: 'st', sheet: 'stcheck' })],
   ['R07', 'Check-in — Sunita Thapa', 'This is them', "Matched to CH-1187: her 5:15 booking is already in today's arrivals (no longer found only through the walk-in search), so she's checked in on it. What the desk typed stays beside the booking's reason.", SD({ screen: 'scheck', stId: 'st', wkDesk: { st: { reason: 'BP follow-up – headaches this week', note: '' } } })],
-  ['R08', 'Sunita Thapa — checked in', 'Check in', 'Checked in, early for her 5:15 slot.', SD({ screen: 'scheck', stId: 'st', rq: { ...EXTRA_STATE_ST().rq, st: 'waiting' }, ckAt: { st: '4:55 PM' } })],
+  ['R08', 'Sunita Thapa — checked in', 'Check in', 'Checked in, early for her 5:15 slot.', SD({ screen: 'scheck', stId: 'st', rq: { ...EXTRA_STATE_ST().rq, st: 'waiting' }, ckAt: { st: '4:55 PM' }, tok: { st: 18 } })],
   ['R09', 'Patients', 'Patients', 'The same visit-by-visit table the administrator sees.', SD({ screen: 'spats' })],
   ['R10', 'Sign out', 'Sign out', 'Asks first, from the name menu.', SD({ sheet: 'stsignout' })],
+  ['RC01', 'Waiting — Rita Thapa', 'Opens a waiting patient', 'Multi-hospital (D-011): her token, and the estimated wait beside the state — how many are before her with Dr. Shrestha, labelled as an estimate.', SD({ screen: 'scheck', stId: 'rt' })],
 ]]);
 FLOW.push(['Hospital staff — HR', [
   ['HR01', 'Staff directory', 'Staff', 'Everyone at the hospital, not just doctors, by job title, with who is on leave or starting soon.', SH()],
@@ -1147,5 +1230,15 @@ FLOW.push(['Hospital staff — HR', [
   ['HR11b', 'Add staff — missing details', 'Add staff with fields empty', 'Each required field says what it needs. Email is optional.', SH({ screen: 'saddst', stNewErr: { name: 'Full name is required.', phone: 'Phone number is required.', role: 'Job title is required.', dept: 'Department is required.', start: 'Start date is required.' } })],
   ['HR11c', 'Add staff — added', 'Add staff', 'Back in the directory, with the new person in it.', SH({ stDone: 'Kabita Shrestha has been added', stStaff: [{ id: 's1', ini: 'KS', name: 'Kabita Shrestha', title: 'Nurse', dept: 'General medicine', access: 'nurse', emp: 'CH-STF-0270', joined: 'Aug 2026', phone: '+977 98XX-XX1234', email: '', addedBy: 'Anjali Basnet' }] })],
   ['HR12', 'Sign out', 'Sign out', 'Asks first, from the name menu.', SH({ screen: 'shdash', sheet: 'stsignout' })],
+  ['HR02c', 'Staff — Dr. Priya Sharma', 'Opens Dr. Sharma', 'Multi-hospital: Also works at Lakeside Medical Centre, Saturdays. Read-only — Lakeside sets her days there.', SH({ screen: 'sperson', stId: 'ps' })],
+]]);
+FLOW.push(['Clinica platform admin', [
+  ['PA01', 'Overview', 'Signs in as CL-PA-01', 'The network, not a hospital: how many hospitals are active, waiting for approval or suspended, and each one\'s doctors and departments. Counts only — no patient records.', SP()],
+  ['PA02', 'Hospitals', 'Hospitals', 'Every hospital with its status. Riverside Clinic waits for approval (Approve or Reject); an active hospital can be suspended.', SP({ screen: 'pahosp' })],
+  ['PA03', 'Suspend — confirm', 'Suspend on Lakeside', "Asks first, and says what it means: patients can't book there while it's suspended, and bookings already made are kept.", SP({ screen: 'pahosp', sheet: 'pastatus', paAsk: ['lk', 'suspended'] })],
+  ['PA04', 'Hospitals — Lakeside suspended', 'Suspend hospital', 'Suspended, with Reactivate, and logged with who did it and when. Patient search drops Lakeside straight away.', SP({ screen: 'pahosp', hStatus: { lk: 'suspended' }, paAudit: [{ who: 'Lakeside Medical Centre', from: 'Active', to: 'Suspended', by: 'Kamal Adhikari', at: '4:52 PM' }] })],
+  ['PA05', 'Hospitals — Riverside approved', 'Approve', 'Approved: Riverside Clinic is active and patients can find it.', SP({ screen: 'pahosp', hStatus: { rv: 'active' }, paAudit: [{ who: 'Riverside Clinic', from: 'Pending approval', to: 'Active', by: 'Kamal Adhikari', at: '4:52 PM' }] })],
+  ['PA06', 'Reject — confirm', 'Reject on Riverside', 'Rejecting asks first too.', SP({ screen: 'pahosp', sheet: 'pastatus', paAsk: ['rv', 'rejected'] })],
+  ['PA07', 'Sign out', 'Sign out', 'Asks first, from the name menu.', SP({ sheet: 'stsignout' })],
 ]]);
 }, ORDER.staff);
