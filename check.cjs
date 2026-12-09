@@ -55,18 +55,18 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   // ---- Booking flow ----
   await p.evaluate(() => jumpTo('09')); await p.click('text=Anisha Sharma');
   assert(await p.isVisible('text=Your next appointment'), 'choosing yourself → Home (B01)');
-  await p.click('.qa >> text=Book a visit'); assert(await p.isVisible('text=3 doctors at City Hospital'), 'Find doctor (B02)');
+  await p.click('.qa >> text=Book a visit'); assert(await p.isVisible('text=6 doctors at 3 hospitals'), 'Find doctor across hospitals (B02)');
   await p.fill('#q', 'ramesh'); assert(await p.isVisible('text=1 doctor at City Hospital'), 'search filters doctors');
-  await p.click('[data-act="clear-q"]'); assert(await p.isVisible('text=3 doctors at City Hospital'), 'clear search');
-  await p.click('.specs >> text=Cardiology'); assert(await p.isVisible('#phone >> text=1 doctor in Cardiology') && await p.isVisible('[data-act="doctor:sk"]'), "Cardiology: Dr. Suman KC, and his row opens (SB08)");
+  await p.click('[data-act="clear-q"]'); assert(await p.isVisible('text=6 doctors at 3 hospitals'), 'clear search');
+  await p.click('.specs >> text=Cardiology'); assert(await p.isVisible('#phone >> text=2 doctors at 2 hospitals') && await p.isVisible('[data-act="doctor:sk"]') && await p.isVisible('[data-act="doctor:am"]'), "Cardiology: Dr. Suman KC and Lakeside's Dr. Malla, rows open (SB08, multi-hospital)");
   await p.fill('#q', 'fever'); assert(await p.isVisible('#phone >> text=Fever is usually seen in General medicine.') && !(await p.isVisible('.specs')), 'condition search explains itself (SB06)');
-  await p.fill('#q', 'eye'); assert(await p.isVisible('#phone >> text=No eye doctors at City Hospital'), 'no eye doctor (SB07)');
+  await p.fill('#q', 'eye'); assert(await p.isVisible('#phone >> text=Eye is usually seen in Ophthalmology.') && await p.isVisible('[data-act="doctor:sb"]'), 'eye search finds the network eye doctor (SB07, multi-hospital)');
   await p.click('[data-act="clear-q"]');
   await p.click('.specs >> text=General medicine');
   await p.click('text=Dr. Ramesh Shrestha'); assert(await p.isVisible('text=No times left today'), 'no slots (B07)');
   assert(!(await p.isVisible('.cta >> text=Book')), 'no Book button when nothing to book');
   await p.click('text=See Thu, Sep 3'); assert(await p.isVisible('text=Choose a time'), 'next opening shows times');
-  await p.click('[aria-label=Back]'); await p.click('text=Dr. Priya Sharma');
+  await p.click('[aria-label=Back]'); await p.click('[data-act="doctor:ps"]');
   assert(await p.isDisabled('.pick.day >> text=Sat'), 'Saturday closed');
   assert(await p.isDisabled('.pick.time >> text=10:30 AM'), 'taken slot disabled');
   assert(await p.isDisabled('.cta .btn'), 'Book disabled until a time is picked');
@@ -309,7 +309,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.click('[data-act="fd-today"]'); await p.click('.radio-row:has-text("Female")');
   assert(await P('text=Show 1 doctor'), 'the count before applying (SB12)'); await p.click('#phone >> text=Show 1 doctor');
   assert(await P('text=Available today · Female doctor') && await P('text=Dr. Priya Sharma') && !(await P('text=Dr. Ramesh Shrestha')), 'filtered, and says so (SB13)');
-  await p.click('.filt-row >> text=Clear'); assert(await P('text=3 doctors at City Hospital'), 'clear filters');
+  await p.click('.filt-row >> text=Clear'); assert(await P('text=6 doctors at 3 hospitals'), 'clear filters');
   await p.click('[data-act="doctor:ps"]'); await p.click('[aria-label="Save doctor"]'); assert(await p.getAttribute('[data-act="fav:ps"] img', 'src') === 'assets/icon-heart-filled.svg', 'saved: a filled heart (SB14)');
   await p.click('[aria-label=Back]'); assert(await P('.sec-label:text-is("Saved")'), 'saved doctors on top (SB15)');
   // reschedule: the time was taken meanwhile

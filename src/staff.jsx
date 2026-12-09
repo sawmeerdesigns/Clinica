@@ -11,7 +11,7 @@ import { $phone, A, ACTIONS, FLOW, NUM, ORDER, OVERLAY, S, SCREENS, after, back,
 import { DR_HISTORY, DR_PATIENTS, EXTRA_STATE_DR, draftCue, drField, drRadio, drStatus, drTime, drToday, showApp } from './doctor.jsx';
 import { field, list } from './health.jsx';
 import { ring } from './meds.jsx';
-import { ARR, ARR_STATE, COVER, DEPTS, DOCTORS, PLAIN, SYMPTOMS, TODAY, dayAt, dayLabel, mdOf, phoneOf } from './data.js';
+import { ARR, ARR_STATE, CITY, COVER, hospOf, DEPTS, DOCTORS, PLAIN, SYMPTOMS, TODAY, dayAt, dayLabel, mdOf, phoneOf } from './data.js';
 
 // ---------- data ----------
 export const ROLES = {
@@ -28,7 +28,7 @@ export const ROLES = {
 };
 // id: initials, name, job title, department, access role, employee ID, joined
 // W20: the doctors come from the one doctor list (data.js); the rest of the staff are listed here.
-export const STAFF = [...Object.entries(DOCTORS).map(([id, d]) => [id, [d.ini, d.name, 'Doctor', d.spec, 'doctor', d.emp, d.joined]]), ...Object.entries({
+export const STAFF = [...Object.entries(DOCTORS).filter(([id]) => CITY(id)).map(([id, d]) => [id, [d.ini, d.name, 'Doctor', d.spec, 'doctor', d.emp, d.joined]]), ...Object.entries({
   sbr: ['SR', 'Sabina Rai', 'Front desk', 'Reception', 'desk', 'CH-STF-0204', 'May 2021'],
   rk: ['RK', 'Rajesh Koirala', 'Administrator', 'Hospital management', 'admin', 'CH-ADM-04', 'Jul 2015'],
   ab: ['AB', 'Anjali Basnet', 'HR manager', 'Human resources', 'hr', 'CH-HR-03', 'Oct 2018'],
@@ -196,6 +196,14 @@ export const clock = m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).pad
 export const now = () => clock(16 * 60 + 52 + 3 * (Object.keys(S.ckAt).length + Object.keys(S.walk).length)); // the day's clock moves with each arrival
 export const arrivals = () => S.stHoliday ? [] : [...new Set([...drToday(), ...Object.keys(S.rq)])].sort((a, b) => mins(arr(a).time) - mins(arr(b).time));
 export const dname = id => person(id)?.name || '';
+// Multi-hospital (D-011): an estimated wait always sits beside the state, for the patient and at the desk. It counts the people
+// before you with the same doctor who are waiting or already in, times the hospital's usual consultation length, never under
+// 5 minutes. A walk-in with no booked time counts as before you, since walk-ins are seen between bookings.
+export function waitEst(doc, time, self) {
+  const t = time ? mins(time) : 24 * 60, ahead = arrivals().filter(k => k !== self && arr(k).doc === doc && ['waiting', 'with'].includes(arrSt(k))
+    && (!arr(k).time || mins(arr(k).time) < t)).length;
+  return { ahead, min: Math.max(5, ahead * hospOf(doc).avg) };
+}
 export const inis = n => n.replace(/^Dr\.\s*/, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // Patients: the records, plus anyone registered as new today.
@@ -446,7 +454,7 @@ Object.assign(SCREENS, {
       <input id={`sa-${k}`} data-af={k} type={type} placeholder={ph} value={S.stAdd[k] || ''} onChange={e => { S.stAdd[k] = e.target.value; paint(); }} /></div>{S.stAddErr[k] ? support(S.stAddErr[k], 'err') : null}</div>;
     // T24: specialty and OPD are pick-lists from the hospital's own departments and OPDs (data.js), not free text.
     const pick = k => e => { S.stAdd[k] = e.target.value; paint(); };
-    const opds = [...new Set([...Object.values(DOCTORS).map(x => x.opd), ...S.stDepts.map(x => x.opd)])].sort((a, b) => parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, '')));
+    const opds = [...new Set([...Object.values(DOCTORS).filter(x => x.h === 'ch').map(x => x.opd), ...S.stDepts.map(x => x.opd)])].sort((a, b) => parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, '')));
     return sPage(<>{head}<form id="st-addf" className="st-form" noValidate>
       {sSec('Personal details', <div className="fields st-f8">{f('name', 'Full name *', 'e.g. Dr. Kabita Shrestha')}{f('phone', 'Phone number (optional)', '+977 98XX-XXXXXX', 'tel')}{f('email', 'Email (optional)', 'e.g. name@cityhospital.np', 'email')}{f('nmc', 'NMC registration (optional)', 'e.g. 12345')}</div>)}
       {sSec('Assignment', <div className="fields st-f8">{sSelect('sa-spec', 'Specialty *', 'Choose a specialty', S.stAdd.spec, depts().map(([, [n]]) => n), S.stAddErr.spec, pick('spec'))}

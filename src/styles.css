@@ -1132,3 +1132,18 @@ body { letter-spacing: -0.016em; caret-color: var(--text-action); }
 .phone.desk { box-shadow: 0 0 0 1px var(--border-primary), var(--shadow-product); }
 @media (prefers-reduced-motion: reduce) { .btn, .chip, .tile, .icon-btn { transition: none; } :is(.btn, .chip, .tile, .icon-btn):active { transform: none; } }
 @media (max-width: 420px) { .phone:not(.desk) { box-shadow: none; } }
+
+/* ---------- Multi-hospital network ---------- */
+.sort-row { display: flex; flex-direction: column; gap: 8px; }
+.sorts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.sorts .chip { height: 36px; padding: 0 14px; }
+.chip[aria-checked="true"] { background: var(--surface-action); border-color: var(--border-action); color: var(--text-on-action); }
+.doc-where { color: var(--text-secondary); }
+.est-line { margin-top: 8px; }
+.est-note { margin-top: 2px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.cmp-vals { display: grid; gap: 12px; }
+.cmp-vals > * { min-width: 0; overflow-wrap: anywhere; }
+.cmp-head .avatar { margin-bottom: 4px; }
+.cmp-row { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--border-secondary, var(--border-primary)); }
+.qa .tile { padding-left: 4px; padding-right: 4px; }

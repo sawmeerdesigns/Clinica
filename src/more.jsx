@@ -5,12 +5,12 @@
 import { Fragment } from 'react';
 import { Phone, RECORDS, btn, family, empty, homeInd, statusBar, toHome } from './app.jsx';
 import { T, acts, answer, ask, feedback, say, src, words } from './ask.jsx';
-import { BOOKING_STACK, DOCTORS, bookFor, filtMatch, freeTimes, label, plural, rel, row, rows, tag, when } from './booking.jsx';
+import { BOOKING_STACK, DOCTORS, bookFor, docsFor, filtMatch, freeTimes, label, plural, rel, row, rows, tag, when } from './booking.jsx';
 import { MAPS, NOTIFS, emergency, setting } from './care.jsx';
 import { A, ACTIONS, FLOW, NE, NUM, ORDER, OVERLAY, S, SCREENS, after, back, every, fresh, go, later, nd, ne, render, reset, tr } from './core.jsx';
 import { errLine, keypad, list, openHealth, pinDots, unlock } from './health.jsx';
 import { MED_NOTIFS, ring } from './meds.jsx';
-import { FEE, FU_DAY, TODAY, dayLabel } from './data.js';
+import { FEE, FU_DAY, HOSPITALS, LIVE, TODAY, dayLabel } from './data.js';
 import { clock, filtered, img, now, patients, people, person, results } from './staff.jsx';
 
 // Phase 8: Nepali for this module's own lines: the sheets, the lock screen, the blocking screens and the phone's own prompts.
@@ -60,12 +60,14 @@ Object.assign(OVERLAY, {
 
   // Two filters that matter here. The button states the count before it's applied.
   filter: () => {
-    const f = S.fdraft, n = Object.keys(DOCTORS).filter(id => DOCTORS[id].spec === S.specialty && filtMatch(id, f)).length;
+    const f = S.fdraft, n = docsFor(f).length; // multi-hospital: the same search the list runs
     return sheetOf(<>
       <p className="h-s">{tr('Filter doctors')}</p>
       <div className="list" style={{ margin: '0 -16px' }}>{setting('Available today', 'Only doctors with a time left today', f.today, 'fd-today')}</div>
       <div className="stack4" role="radiogroup" aria-label={tr('Doctor')}><p className="sec-label lh20" style={{ color: 'var(--text-primary)' }}>{tr('Doctor')}</p>
         <div className="radio-inline">{['Any', 'Female', 'Male'].map(v => <Fragment key={v}>{radioRow(f.sex === v, v, `fd-sex:${v}`)}</Fragment>)}</div></div>
+      <div className="stack4" role="radiogroup" aria-label={tr('Hospital')}><p className="sec-label lh20" style={{ color: 'var(--text-primary)' }}>{tr('Hospital')}</p>
+        {[['any', 'Any hospital'], ...LIVE.map(h => [h, HOSPITALS[h].name])].map(([h, l]) => <Fragment key={h}>{radioRow((f.h || 'any') === h, l, `fd-h:${h}`)}</Fragment>)}</div>
       <div className="stack12">{btn(n ? (ne() ? `${n} जना डाक्टर देखाउनुहोस्` : `Show ${plural(n, 'doctor')}`) : 'No doctors match', 'filter-apply', { disabled: !n })}{btn('Clear filters', 'filter-clear', { kind: 'secondary' })}</div></>, 'Filter doctors');
   },
 
@@ -149,8 +151,8 @@ export const PFS = ['pf'];
 FLOW.push(
   ['Home — states', [
     ['SH01', 'Home — nothing booked', 'A patient with nothing booked', "The card keeps its place, so Home doesn't reshuffle when a visit is booked. With nothing new, the bell is quiet: no dot.", () => ({ screen: 'home', careEmpty: true, followup: null, healthEmpty: true })],
-    ['SH02', 'Home — running late', 'Visit day — the doctor is delayed', "Warning, as in Care. No estimate: the slot is kept, and the patient will hear when she's ready.", () => ({ ...TODAY_HOME, visitDay: 'late' })],
-    ['SH03', 'Home — checked in', 'Visit day — at the clinic', 'Info, as in Care. Says what happens next, not how long it takes.', () => ({ ...TODAY_HOME, visitDay: 'checkedin' })],
+    ['SH02', 'Home — running late', 'Visit day — the doctor is delayed', "Warning, as in Care. The slot is kept, the patient will hear when she's ready, and an estimate (her queue plus the delay) sits beside the state (D-011).", () => ({ ...TODAY_HOME, visitDay: 'late' })],
+    ['SH03', 'Home — checked in', 'Visit day — at the clinic', 'Info, as in Care. Says what happens next and, beside it, an estimated wait and how many people are before her, counted from the doctor\u2019s real queue (D-011).', () => ({ ...TODAY_HOME, visitDay: 'checkedin' })],
     ['SH04', 'Home — visit complete', 'Visit day — after the visit', 'Success, as in Care. Points to the notes, which open through the Health lock.', () => ({ ...TODAY_HOME, visitDay: 'done' })],
   ]],
   ['Book a visit — more', [
