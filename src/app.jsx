@@ -831,7 +831,13 @@ export function Phone() {
     phoneListeners.click.forEach(f => f(e));
   };
   const onKeyDown = e => {
-    if (e.key === 'Escape' && S.picker) { S.picker = null; paint(); }
+    const r = /^Arrow(Left|Right|Up|Down)$/.test(e.key) && e.target.closest?.('[role=radio]'), g = r && r.closest('[role=radiogroup]');
+    if (g) { // QA: arrow keys move through a radio group, as a native one does
+      const all = [...g.querySelectorAll('[role=radio]:not(:disabled)')], i = all.indexOf(r), n = all[(i + (/Right|Down/.test(e.key) ? 1 : -1) + all.length) % all.length];
+      if (n && n !== r) { e.preventDefault(); const k = [...g.querySelectorAll('[role=radio]')].indexOf(n), sel = g.getAttribute('aria-label'); n.click();
+        requestAnimationFrame(() => { const g2 = [...document.querySelectorAll('[role=radiogroup]')].find(x => x.getAttribute('aria-label') === sel); g2?.querySelectorAll('[role=radio]')[k]?.focus(); }); }
+    }
+    if (e.key === 'Escape' && S.picker) { S.picker = null; paint(); } else if (e.key === 'Escape' && S.sheet && !S.sys) { S.sheet = null; render(); } // QA: Escape closes any sheet
     phoneListeners.keydown.forEach(f => f(e));
   };
   return (
@@ -863,7 +869,7 @@ export function Shell() {
   const [, force] = useReducer(x => x + 1, 0);
   useEffect(() => subscribe(force), []);
   const openAsRef = useRef();
-  const tab = S.app !== 'staff' ? S.app : ({ admin: 'admin', trustee: 'admin', desk: 'reception', hr: 'hr' })[stMe()?.access] || staffTab; // T23: a trustee signs in under Top Level Management
+  const tab = S.app !== 'staff' ? S.app : ({ admin: 'admin', trustee: 'admin', platform: 'admin', desk: 'reception', hr: 'hr' })[stMe()?.access] || staffTab; // T23: a trustee signs in under Top Level Management
   const kind = casesOpen ? 'edge' : (S.app === 'patient' ? S.careEmpty : S.app === 'staff' ? S.stHoliday : S.drNoPatients) ? 'empty' : 'full';
   const roleTab = (t, l) => <button className="tab" data-tab={t} aria-current={tab === t} onClick={() => pickTab(t)}>{l}</button>;
   const caseTab = (c, l) => <button className="tab" data-case={c} aria-current={kind === c} onClick={() => pickCase(c)}>{l}</button>;
@@ -929,7 +935,7 @@ export function Shell() {
           <ul>
             <li>Every tab shares the same day: what happens here shows on the patient's phone too.</li>
             {S.app === 'staff'
-              ? <li>Admin <code>CH-ADM-04</code>, front desk <code>CH-FD-12</code>, HR <code>CH-HR-03</code>, trustee (read-only) <code>CH-TRS-01</code>. Password <code>clinica</code>.</li>
+              ? <li>Admin <code>CH-ADM-04</code>, front desk <code>CH-FD-12</code>, HR <code>CH-HR-03</code>, trustee (read-only) <code>CH-TRS-01</code>, Clinica platform admin <code>CL-PA-01</code>. Password <code>clinica</code>.</li>
               : <li>Doctor staff ID <code>CH-0231</code>. Password <code>clinica</code>.</li>}
           </ul>
         </details>

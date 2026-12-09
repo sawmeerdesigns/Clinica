@@ -22,6 +22,7 @@ The tabs along the bottom show the **Full flow**, the **Empty cases**, and the *
 | Admin | `CH-ADM-04` | `clinica` |
 | Front desk | `CH-FD-12` | `clinica` |
 | HR | `CH-HR-03` | `clinica` |
+| Clinica platform admin (all hospitals) | `CL-PA-01` | `clinica` |
 
 Patient: any 10-digit number starting with 9 (e.g. `9841234412`), code `123456`. More test data is under **Edge cases → Test data and tips**.
 

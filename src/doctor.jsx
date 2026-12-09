@@ -11,7 +11,7 @@ import { LABS, RX, VISITS, centred, chev, docCard, field, lbl, lead, list, medRo
 import { med, ring } from './meds.jsx';
 import { radioRow } from './more.jsx';
 import { cell, chip, counts, filtered, img, now, patients, pid, results, stHome } from './staff.jsx';
-import { DR_PATIENTS, FU_DAY, TODAY, dayAt, dayLabel, mdOf } from './data.js';
+import { DOCTORS as ALL, DR_PATIENTS, FU_DAY, HOSPITALS, TODAY, dayAt, dayLabel, mdOf } from './data.js';
 
 // Dr. Sharma's queue today is part of the hospital's one arrivals list (data.js, F07/R05/T06/V07).
 export { DR_PATIENTS };
@@ -55,7 +55,7 @@ export const EXTRA_STATE_DR = () => ({
   drq: { bt: 'done', sm: 'done', di: 'done', kg: 'done', rb: 'done', nt: 'with', sk: 'notarrived' },
   dp: 'as', drDraft: null, drPending: ['cbc', 'lipid'], drRep: 'cbc', drRel: null, released: {}, drNotes: {}, fuAdvice: null,
   drSet: { reports: true, checkin: true, schedule: false }, drPwErr: '', drPw0: '', drPw1: '', drPw2: '',
-  drOffline: false, drFilt: 'all', drMenu: null, drHistDoc: 'all', drHv: 0, drVisits: {}, drKept: {}, drMed: null, fuDate: '', drOut: [], // drOut: released today (F24/R20/T11/W07)
+  drOffline: false, drWs: 'ch', drFilt: 'all', drMenu: null, drHistDoc: 'all', drHv: 0, drVisits: {}, drKept: {}, drMed: null, fuDate: '', drOut: [], // drOut: released today (F24/R20/T11/W07)
 });
 extraState(EXTRA_STATE_DR, ORDER.doctor);
 
@@ -281,6 +281,25 @@ export const drOutList = (cls = '') => S.drOut.length ? <><div className="inset"
         {o.back ? null : <span>{btn('Take back', `d-retract:${o.k}`, { size: 'l', kind: 'secondary hug' })}</span>}</span></div>; }))}</div></> : null; // Take back sits under the line, so "Released by…" keeps its width
 
 // ---------- screens ----------
+// Multi-hospital (spec §3B): one doctor, a workspace per hospital. Each hospital's patients and records stay in its own workspace;
+// the schedules can't clash because each listing has its own days (ps: City, Sun–Fri; ps_lk: Lakeside, Sat).
+const drWsOf = () => Object.keys(ALL).filter(k => (ALL[k].pid || k) === 'ps').map(k => [ALL[k].h, k]);
+const drWsSwitch = () => <div className="inset"><div className="sorts" role="radiogroup" aria-label="Hospital workspace">
+  {drWsOf().map(([h]) => <button key={h} className="chip" role="radio" aria-checked={S.drWs === h} data-act={`d-ws:${h}`}>{HOSPITALS[h].name}</button>)}</div></div>;
+function drWorkspace() {
+  const k = drWsOf().find(([h]) => h === S.drWs)[1], d = ALL[k], H = HOSPITALS[S.drWs];
+  const booked = [...Object.entries(d.busy || {}).flatMap(([day, ts]) => ts.map(time => ({ day: +day, time, for: 'A Lakeside patient' }))), // QA: bookings made elsewhere too
+    ...[S.appt, ...S.more].filter(v => v && v.doc === k)].sort((a, b) => a.day - b.day || new Date(`1/1/1 ${a.time}`) - new Date(`1/1/1 ${b.time}`));
+  return drScreen(<div className="body" style={{ gap: 12 }}>{drWsSwitch()}
+    <div className="inset"><div className="card notice info"><div className="text"><p className="h-s">No clinic here today</p>
+      <p className="dr-body">Your {H.name} clinic is {d.days}, {d.opd}. City Hospital is closed on Saturdays, so the two never clash.</p></div></div></div>
+    <div className="inset stack8"><p className="dr-label">Booked at {H.name}</p>
+      {booked.length ? <div className="list">{sepJoin(booked.map(v => <div key={`${v.day}${v.time}`} className="list-item"><div className="text"><p className="item-title">{v.for || S.fullName}</p><p className="dr-body">{when(v.day, v.time)}</p></div></div>))}</div>
+        : <p className="dr-body tertiary">No visits booked yet.</p>}</div>
+    <div className="inset"><p className="dr-body tertiary">{H.name} manages this schedule and its patients' records. You see them only in this workspace.</p></div>
+  </div>, { bar: drBar(`${H.name.split(' ')[0]} · Saturdays`), nav: 'Queue' });
+}
+
 Object.assign(SCREENS, {
   // A staff ID and password — not the patient app's SMS sign-in.
   dsignin: () => drScreen(
@@ -296,12 +315,13 @@ Object.assign(SCREENS, {
     </div>),
 
   dqueue: () => {
+    if (S.drWs !== 'ch') return drWorkspace();
     const ids = S.drNoPatients ? [] : drToday();
     if (!ids.length) return drScreen(centred(empty('qa-book.svg', 'No patients scheduled today', 'When a visit is booked with you, it appears here.', null)), { bar: drBar('Today · Aug 28'), nav: 'Queue' });
     const seen = ids.filter(id => drStatus(id) === 'done').length, withIds = ids.filter(id => drStatus(id) === 'with'), nextId = ids.find(id => drStatus(id) === 'waiting');
     // V21/F26: "You're with …" opens that visit, with its draft. Run 6 Y04: one line for each visit still open.
     const line = withIds.length || nextId ? <>{withIds.map((id, i) => <Fragment key={id}>{i ? ' ' : ''}<a href="#" className="dr-link" style={{ fontSize: 'inherit' }} data-act={`d-resume:${id}`}>You're with {DR_PATIENTS[id].name} now.</a></Fragment>)}{withIds.length && nextId ? ' ' : ''}{nextId ? `${DR_PATIENTS[nextId].name} is next.` : ''}</> : 'No one is waiting right now.';
-    return drScreen(<div className="body" style={{ gap: 12 }}>
+    return drScreen(<div className="body" style={{ gap: 12 }}>{drWsSwitch()}
       <div className="inset"><div className="card notice info"><div className="text"><p className="h-s">{seen} of {ids.length} seen today</p><p className="dr-body">{line}</p></div></div></div>
       <div className="inset stack8"><p className="dr-label">Patients</p>{S.drOffline ? null : drChip('status', 'Status', drStatusOpts(ids), S.drFilt, 'd-filt')}</div>
       {S.drOffline ? <div className="inset">{drOffline()}</div> : <div className="list">{sepJoin(drShown(ids).map(drRow))}</div>}
@@ -501,6 +521,7 @@ Object.assign(ACTIONS, {
   'd-patient': id => { S.dp = id; S.drHistDoc = 'all'; go('dpatient'); },
   'd-menu': k => { S.drMenu = S.drMenu === k ? null : k; paint(); },
   'd-filt': v => { S.drFilt = v; S.drMenu = null; render(); },
+  'd-ws': h => { S.drWs = h; render(); },
   'd-hdoc': v => { S.drHistDoc = v; S.drMenu = null; render(); },
   'd-retry': () => render(), // tries again: still offline stays offline
   'd-hv': i => { S.drHv = +i; const v = drVisits(S.dp)[S.drHv];
@@ -632,7 +653,7 @@ export const switchPhone = () => showApp(S.app === 'patient' ? 'doctor' : 'patie
 
 Object.assign(NUM, {
   dsignin: s => s.drErr ? 'D01b' : 'D01',
-  dqueue: s => s.drNoPatients || !drToday().length ? 'D02b' : s.drOffline ? 'D02e' : s.drMenu === 'status' ? 'D02c' : s.drFilt !== 'all' ? 'D02d' : 'D02',
+  dqueue: s => s.drWs !== 'ch' ? 'D02w' : s.drNoPatients || !drToday().length ? 'D02b' : s.drOffline ? 'D02e' : s.drMenu === 'status' ? 'D02c' : s.drFilt !== 'all' ? 'D02d' : 'D02',
   dpatient: s => s.sheet === 'drbusy' ? 'D03i' : s.dp === 'as' && drStatus('as') !== 'done' ? 'D03' : s.dp === 'nt' && drStatus('nt') !== 'done' ? 'D03c'
     : drStatus(s.dp) === 'done' ? 'D03d' : drStatus(s.dp) === 'notarrived' ? 'D03e' : 'D03',
   dhistory: s => s.drMenu === 'doc' ? 'D03h' : 'D03b', dvisitd: () => 'D03f', dvisito: () => 'D03g', dlab: () => 'D03b', // T25: no Figma frame of its own yet
@@ -646,6 +667,7 @@ later(() => FLOW.push(['Doctor app', [ // the presets read DR_DRAFTS, ready only
   ['D01', 'Sign in', 'Doctor app', "Doctor sign-in with a staff ID and password, not the patient app's SMS flow. (Demo: CH-0231 / clinica.)", DW({ drSigned: false })],
   ['D01b', 'Sign in — wrong password', 'A wrong password', "The password field's error state.", DW({ drSigned: false, screen: 'dsignin', drErr: true, drId: 'CH-0231' })],
   ['D02', "Today's queue", 'After signing in', "Dr. Sharma's patients for today, with status tags mirroring the patient-side Care states from the doctor's view. Anisha's tag is her own visit day.", DW({ screen: 'dqueue' })],
+  ['D02w', 'Workspace — Lakeside', 'Taps Lakeside Medical Centre', "New (multi-hospital): the same doctor's Saturday clinic at a second hospital. Its own schedule and patients, kept apart from City Hospital's.", DW({ screen: 'dqueue', drWs: 'lk' })],
   ['D02b', 'No patients today', 'Nothing scheduled', "The queue's empty state, when nothing is scheduled.", DW({ screen: 'dqueue', drNoPatients: true })],
   ['D03', 'Patient snapshot', 'Taps Anisha', "Anisha's visit context — reason, and a link to history rather than the list inline, to keep this screen quick to scan.", DW({ screen: 'dpatient', stack: ['dqueue'], dp: 'as' })],
   ['D03b', 'Visit history', 'View history', 'The full visit history, reached only when the doctor asks for it.', DW({ screen: 'dhistory', stack: ['dqueue', 'dpatient'], dp: 'as' })],

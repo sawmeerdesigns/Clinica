@@ -35,7 +35,7 @@ export const fresh = () => Object.assign({
   homeState: 'default', appt: { doc: 'ps', day: 0, time: '4:30 PM', reason: 'Fever for three days, with a headache' }, // V14: her reason, as the doctor's queue has it
   notif: 'ask', notNow: 0,
   loading: null, refreshing: false, careErr: false, micPerm: null,
-  bookFor: null, booked: null, failKind: 'taken', failNext: '', filt: { today: false, sex: 'Any' }, fdraft: null,
+  bookFor: null, booked: null, failKind: 'taken', failNext: '', filt: { today: false, sex: 'Any', h: 'any' }, fdraft: null, cmp: [], sort: 'soon', hosp: 'ch', hStatus: {}, // hStatus: the platform admin's changes to a hospital's status // multi-hospital: compare list, list order, hospital filter, hospital open
   bigText: false, payWith: null, payFor: null, payments: [{ ref: 'ESEWA-47906', how: 'eSewa', doc: 'Dr. Ramesh Shrestha', on: 'Aug 12, 11:00 AM', paidOn: 'Aug 12, 2026', for: 'Anisha Sharma' }] /* Z36: her Aug 12 visit, paid in the app */, bookedOnce: false, fuOf: null, pronouns: '', // Phase 3: payment (W02), retry (W14), follow-up (W11), pronouns (V16)
 }, ...byOrder(EXTRA).map(f => f()));
 
@@ -83,6 +83,7 @@ export function go(screen, { replace = false } = {}) {
   render();
 }
 export function back() {
+  if (S.deptFilt && S.screen === 'finddoctor') { S.filt = { ...S.filt, h: 'any' }; S.deptFilt = false; } // QA: a department tap's hospital filter ends with that list
   const prev = S.stack.pop();
   if (!prev) return;
   S.screen = prev; S.picker = null;
@@ -118,7 +119,61 @@ export const NE = {
   'Available today': 'आज उपलब्ध', 'Choose a day': 'दिन छान्नुहोस्', 'Choose a time': 'समय छान्नुहोस्', 'Closed on Saturdays': 'शनिबार बन्द',
   Book: 'बुक गर्नुहोस्', 'Review booking': 'बुकिङ जाँच्नुहोस्', 'Booking for': 'कसका लागि', Fee: 'शुल्क', Confirmation: 'पुष्टि', Doctor: 'डाक्टर',
   "How you'll pay": 'कसरी तिर्ने', 'Pay at reception': 'रिसेप्सनमा तिर्ने', 'Choose how to pay': 'कसरी तिर्ने छान्नुहोस्', 'Confirm booking': 'बुकिङ पक्का गर्नुहोस्',
-  'Reason for visit (optional)': 'आउनुको कारण (ऐच्छिक)', 'Appointment booked': 'अपोइन्टमेन्ट बुक भयो', Done: 'सकियो', 'Add to calendar': 'क्यालेन्डरमा थप्नुहोस्',
+  'Reason for visit (optional)': 'आउनुको कारण (ऐच्छिक)', 'Appointment booked': 'अपोइन्टमेन्ट बुक भयो', 'Request sent': 'अनुरोध पठाइयो', Hospitals: 'अस्पतालहरू', Hospital: 'अस्पताल', 'Any hospital': 'जुनसुकै अस्पताल', 'Get directions': 'बाटो हेर्नुहोस्',
+  'Browse hospitals': 'अस्पतालहरू हेर्नुहोस्', 'Compare doctors': 'डाक्टरहरू तुलना गर्नुहोस्', 'Clear compare': 'तुलना हटाउनुहोस्', 'Add to compare': 'तुलनामा थप्नुहोस्',
+  'Remove from compare': 'तुलनाबाट हटाउनुहोस्', 'See times': 'समय हेर्नुहोस्', Soonest: 'छिटो', Nearest: 'नजिक', 'Lowest fee': 'कम शुल्क', 'Straight away': 'तुरुन्तै',
+  'Staff confirm, within an hour': 'कर्मचारीले एक घण्टाभित्र पुष्टि गर्छन्', 'Choose another time': 'अर्को समय छान्नुहोस्', 'Cancel visit': 'भेट रद्द गर्नुहोस्',
+  'Lakeside Medical Centre': 'लेकसाइड मेडिकल सेन्टर', 'Hillview Hospital': 'हिलभ्यू अस्पताल',
+  "Hospitals on Clinica": "Clinica मा रहेका अस्पतालहरू",
+  "Call": "फोन गर्नुहोस्",
+  "Departments": "विभागहरू",
+  "Booking here": "यहाँ बुकिङ",
+  "Cancelling": "रद्द गर्दा",
+  "Booked or walk-in?": "बुकिङ वा वाक-इन?",
+  "What to bring": "के ल्याउने",
+  "Where": "कहाँ",
+  "About the doctor": "डाक्टरबारे",
+  "Qualifications": "योग्यता",
+  "Experience": "अनुभव",
+  "Speaks": "बोल्ने भाषा",
+  "Next opening": "अर्को खाली समय",
+  "Confirmation": "पुष्टि",
+  "Consultation fee": "परामर्श शुल्क",
+  "Sort by": "यस अनुसार मिलाउनुहोस्",
+  "No doctors listed yet": "अहिलेसम्म कुनै डाक्टर सूचीमा छैनन्",
+  "No openings this week": "यो हप्ता खाली समय छैन",
+  "Add another doctor to compare": "तुलना गर्न अर्को डाक्टर थप्नुहोस्",
+  "Waiting for the hospital to confirm": "अस्पतालको पुष्टि पर्खँदै",
+  "Ophthalmology": "आँखा विभाग",
+  "Dental": "दन्त विभाग",
+  "An estimate. It can change if someone needs longer.": "यो अनुमान हो। कसैलाई बढी समय लागे फेरिन सक्छ।",
+  "On the day, you'll see your place in the queue and an estimated wait. If your doctor is running late, we'll message you.": "भेटको दिन, लाइनमा तपाईंको स्थान र अनुमानित पर्खाइ देखिन्छ। डाक्टर ढिला भए हामी सन्देश पठाउँछौं।",
+  "This can be an emergency": "यो आपतकालीन हुन सक्छ",
+  "Don't wait for an appointment. Go to the nearest emergency department now, or call 102 for an ambulance.": "अपोइन्टमेन्ट नपर्खनुहोस्। अहिले नै नजिकको आपतकालीन विभाग जानुहोस्, वा एम्बुलेन्सका लागि 102 मा फोन गर्नुहोस्।",
+  "Booked straight away. You'll get an SMS at once.": "तुरुन्तै बुक हुन्छ। SMS तुरुन्तै आउँछ।",
+  "With a booking": "बुकिङ भएमा",
+  "You have a set time. Check in at reception 15 minutes early.": "तपाईंको समय तोकिएको छ। 15 मिनेट अगाडि रिसेप्सनमा चेक इन गर्नुहोस्।",
+  "As a walk-in": "वाक-इनका रूपमा",
+  "Register at reception. Walk-ins are seen between booked patients, so they usually wait longer.": "रिसेप्सनमा दर्ता गर्नुहोस्। वाक-इनलाई बुक गरिएका बिरामीहरूको बीचमा हेरिन्छ, त्यसैले प्रायः धेरै पर्खनुपर्छ।",
+  "Bring": "ल्याउनुहोस्",
+  "An ID, the medicines you take, and any recent reports. A Clinica booking needs no hospital card.": "परिचयपत्र, खाइरहेका औषधि र हालका रिपोर्ट। Clinica बुकिङका लागि अस्पताल कार्ड चाहिँदैन।",
+  "Jhamsikhel, Lalitpur": "झम्सिखेल, ललितपुर",
+  "Suryabinayak, Bhaktapur": "सूर्यविनायक, भक्तपुर",
+  "Every day, 8 AM–6 PM": "हरेक दिन, बिहान 8–बेलुका 6",
+  "Sun–Fri, 10 AM–4 PM": "आइत–शुक्र, बिहान 10–दिउँसो 4",
+  "Free to cancel up to 4 hours before. After that, half of a wallet payment is refunded.": "4 घण्टा अगाडिसम्म निःशुल्क रद्द गर्न सकिन्छ। त्यसपछि वालेट भुक्तानीको आधा फिर्ता हुन्छ।",
+  "Free to cancel until the day before. Same-day cancellations are not refunded.": "अघिल्लो दिनसम्म निःशुल्क रद्द गर्न सकिन्छ। सोही दिन रद्द गरे पैसा फिर्ता हुँदैन।",
+  "Free to cancel any time before you check in. A wallet payment goes back to your wallet.": "चेक इन गर्नुअघि जुनसुकै बेला निःशुल्क रद्द गर्न सकिन्छ। वालेट भुक्तानी वालेटमै फर्किन्छ।",
+  "Everyday illness: fever, cough, blood pressure, diabetes": "सामान्य बिरामी: ज्वरो, खोकी, रक्तचाप, मधुमेह",
+  "Heart and blood vessels": "मुटु र रक्तनली",
+  "Skin, hair and nails": "छाला, कपाल र नङ",
+  "Children up to 16": "16 वर्षसम्मका बालबालिका",
+  "Women's health and pregnancy": "महिला स्वास्थ्य र गर्भावस्था",
+  "Eyes and eyesight": "आँखा र दृष्टि",
+  "Teeth and gums": "दाँत र गिजा",
+  "Find a doctor": "डाक्टर खोज्नुहोस्",
+  "Add 2 doctors to compare": "तुलना गर्न 2 जना डाक्टर थप्नुहोस्", /* multi-hospital: drafts, native review pending (I-009) */
+  "You have a set time, so you don't queue as a walk-in. Bring an ID, the medicines you take and any recent reports.": 'तपाईंको समय तोकिएको छ, त्यसैले वाक-इनको लाइनमा बस्नु पर्दैन। परिचयपत्र, खाइरहेका औषधि र हालका रिपोर्ट ल्याउनुहोस्।', Done: 'सकियो', 'Add to calendar': 'क्यालेन्डरमा थप्नुहोस्',
   'Choose another time': 'अर्को समय छान्नुहोस्', 'Try again': 'फेरि प्रयास गर्नुहोस्', 'Check my appointments': 'मेरा अपोइन्टमेन्ट हेर्नुहोस्',
   'Consultation fee': 'परामर्श शुल्क', 'You have not been charged.': 'तपाईंबाट कुनै पैसा काटिएको छैन।', 'Pay now': 'अहिले तिर्नुहोस्', 'Follow-up': 'फलो-अप',
   // Home and the tab bar

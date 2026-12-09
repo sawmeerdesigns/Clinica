@@ -4,14 +4,15 @@
 import { Fragment } from 'react';
 import { AD_SHORT, Phone, RECORDS, bsText, family, btn, empty, endScreen, heading, homeInd, listItem, masked, maskedEl, onboarding, pad, parseDob, statusBar, toBS, toHome } from './app.jsx';
 import { FOLLOW_DAYS, FOLLOW_TIMES, T, acts, ask, src, todayCard, visitCard } from './ask.jsx';
-import { DAYS, DOCTORS, bar, callBtn, dayName, downloadIcs, freeTimes, iconBtn, initials, isTaken, label, navBar, offLine, openVisit, payCard, rel, row, surname, tag, takeSlot, visits, when } from './booking.jsx';
+import { DAYS, DOCTORS, MAPS_Q, waitLine, bar, callBtn, dayName, downloadIcs, freeTimes, iconBtn, initials, isTaken, label, navBar, offLine, openVisit, payCard, rel, row, surname, tag, takeSlot, visits, when } from './booking.jsx';
 import { $phone, A, ACTIONS, FLOW, NE, NUM, ORDER, OVERLAY, S, SCREENS, after, back, every, extraState, go, later, mount, nd, ne, render, reset, toast, tr } from './core.jsx';
 import { drShort } from './doctor.jsx';
 import { centred, chev, errLine, keypad, lbl, lead, list, openHealth, pinScreen, unlock } from './health.jsx';
 import { med } from './meds.jsx';
 import { SYS_OS, openSys } from './more.jsx';
-import { FEE, FU_DAY, TODAY, WALLETS, dayLabel, isoOf } from './data.js';
+import { FEE, FU_DAY, HOSPITALS, TODAY, WALLETS, dayLabel, feeOf, hospOf, isoOf } from './data.js';
 import { counts, img, now, patients, people, person } from './staff.jsx';
+const L = (en, np) => ne() ? np : en; // a line whose Nepali is built around names or numbers
 
 // Phase 8: Nepali for this module's own lines. Sentences with a name, time or date are written with ne() where they're used.
 Object.assign(NE, {
@@ -139,7 +140,7 @@ export let inCal; // iOS reports the save; Android can't
 // Phase 8: rebuilt as booking.jsx's Confirmed screen renders, so it follows the language (it was built once, in English).
 later(() => { const conf = SCREENS.confirmed; SCREENS.confirmed = () => { inCal = calRow(); return conf(); }; }, ORDER.care);
 export const calBtn = (key, label = 'Add to calendar') => <button className="btn secondary" data-act={`add-cal:${key}`}><img src={`${A}icon-calendar-add.svg`} width="24" height="24" alt="" />{tr(label)}</button>;
-export const dirBtn = (opd = 'OPD 2') => <a className="btn primary" href={MAPS} target="_blank" rel="noopener" data-where={`${opd}, City Hospital, Maharajgunj`}><img src={`${A}icon-map-white-24.svg`} width="24" height="24" alt="" />{tr('Get directions')}</a>;
+export const dirBtn = (opd = 'OPD 2', k = 'ps') => <a className="btn primary" href={MAPS_Q(DOCTORS[k].h)} target="_blank" rel="noopener" data-where={`${opd}, ${hospOf(k).name}, ${hospOf(k).area.split(',')[0]}`}><img src={`${A}icon-map-white-24.svg`} width="24" height="24" alt="" />{tr('Get directions')}</a>;
 export const fuCard = (act = '') => visitCard(nd(`${S.followup.day}, ${S.followup.time}`), tr('Follow-up, OPD 2'), act);
 export const switchEl = (on, off) => <span className={`switch ${on ? 'on' : ''}`} aria-hidden="true"><span className="thumb">{on ? <img src={`${A}icon-tick-${off ? 'disabled' : 'action'}-16.svg`} width="16" height="16" alt="" /> : null}</span></span>;
 export const setting = (title, body, on, act, off, tile = null) => <button className="list-item setting" role="switch" aria-checked={on} data-act={act} disabled={!!off}>
@@ -166,7 +167,7 @@ export const pinOf = i => { const n = RECORDS[i].name; return n === 'Ramesh Shar
 export function calEvent(key) {
   if (key === 'fu') { const f = S.followup; return { starts: `${f.day}, ${f.time}`, ends: addMin(f.time, 30), iso: f.iso, time: f.time, loc: 'OPD 2, City Hospital, Maharajgunj' }; }
   const a = openVisit(); // Run 6 Y02
-  return { starts: when(a.day, a.time), ends: addMin(a.time, 30), iso: DAYS[a.day].iso, time: a.time, loc: `${DOCTORS[a.doc].opd}, City Hospital, Maharajgunj` };
+  return { starts: when(a.day, a.time), ends: addMin(a.time, 30), iso: DAYS[a.day].iso, time: a.time, loc: `${DOCTORS[a.doc].opd}, ${hospOf(a.doc).name}, ${hospOf(a.doc).area.split(',')[0]}` };
 }
 
 // Reschedule works for the follow-up (Sep dates, from Ask) and for today's visit (the booking week).
@@ -202,7 +203,21 @@ export const signoutSheet = (body, act) => csheet('Sign out of Clinica?', body,
 
 // Run 6 Y10: on a phone more than one person uses, the visit says whose it is.
 const whose = () => family().length > 1 ? S.first : null;
+// QA: the payment records of a visit (matched by doctor, day and time as they were when paid or last moved).
+const payOf = a => { const n = DOCTORS[a.doc].name, ys = S.payments.filter(y => y.doc === n && y.day === a.day && y.time === a.time); return ys.length ? ys : null; };
 const forRow = () => whose() ? [row('icon-person.svg', 'Booking for', S.fullName)] : [];
+// Multi-hospital (rule 12): a paid visit's refund follows its hospital's policy. "Now" on the patient's phone is 9:41 AM.
+// A visit the hospital moved is always refunded in full.
+export function refundOf(a) {
+  const fee = feeOf(a.doc), H = hospOf(a.doc), [, h, m, ap] = /(\d+):(\d+) (AM|PM)/.exec(a.time);
+  const hrs = a.day * 24 + ((h % 12 + (ap === 'PM' ? 12 : 0)) * 60 + +m - 581) / 60;
+  const moved = S.homeState === 'moved' && a === S.appt; // the hospital moved it (MH09)
+  return { fee, back: moved || a.status === 'requested' || hrs >= H.lateHrs ? fee : Math.round(fee * H.refund) }; // QA: a request the desk hasn't accepted costs nothing
+}
+const refundLine = (a, w) => { const { fee, back } = refundOf(a), H = hospOf(a.doc);
+  return back === fee ? L(`Your NPR ${fee.toLocaleString('en-IN')} goes back to your ${w} wallet.`, `तपाईंको NPR ${fee.toLocaleString('en-IN')} ${w} वालेटमा फर्किन्छ।`)
+    : back ? L(`NPR ${back.toLocaleString('en-IN')} of your NPR ${fee.toLocaleString('en-IN')} goes back to your ${w} wallet. ${H.cancel}`, `तपाईंको NPR ${fee.toLocaleString('en-IN')} मध्ये NPR ${back.toLocaleString('en-IN')} ${w} वालेटमा फर्किन्छ। ${tr(H.cancel)}`)
+    : L(`Your NPR ${fee.toLocaleString('en-IN')} is not refunded. ${H.cancel}`, `तपाईंको NPR ${fee.toLocaleString('en-IN')} फिर्ता हुँदैन। ${tr(H.cancel)}`); };
 Object.assign(OVERLAY, {
   cancel: () => csheet(ne() ? `${whose() ? `${whose()} को ` : ''}${nd(S.followup.day)} को भेट रद्द गर्ने?` : `Cancel ${whose() ? `${whose()}'s` : 'your'} visit on ${S.followup.day}?`, S.cancelSoon // within 2 hours: nothing is prepaid, so nothing to charge
     ? "It's soon, but cancelling still helps — someone else can have the time. You won't be charged."
@@ -210,8 +225,8 @@ Object.assign(OVERLAY, {
     btn('Cancel visit', 'cancel-fu', { kind: 'destructive' }), btn('Keep my visit', 'sheet-close', { kind: 'secondary' })),
   // R13: today's visit can be cancelled in the app until check-in, with the follow-up's sheet. A wallet fee goes back to the wallet (mocked).
   cancelt: () => { const a = openVisit(), w = a.pay?.paid && WALLETS[a.pay.how]?.[0], who = whose(); // Run 6 Y02: any visit she has open, today or later
-    return csheet(...(ne() ? [`${who ? `${who} को ` : ''}${a.day === 0 ? `आज ${nd(a.time)}` : nd(dayName(a.day))} को भेट रद्द गर्ने?`, `यो समय अरू बिरामीहरूलाई फर्किन्छ। ${w ? `तपाईंको NPR ${FEE} ${w} वालेटमा फर्किन्छ।` : 'तपाईंबाट पैसा लिइँदैन।'}`]
-      : [`Cancel ${who ? `${who}'s` : 'your'} visit ${a.day === 0 ? `today at ${a.time}` : `on ${dayName(a.day)}`}?`, `The time goes back to other patients. ${w ? `Your NPR ${FEE} goes back to your ${w} wallet.` : "You won't be charged."}`]),
+    return csheet(...(ne() ? [`${who ? `${who} को ` : ''}${a.day === 0 ? `आज ${nd(a.time)}` : nd(dayName(a.day))} को भेट रद्द गर्ने?`, `यो समय अरू बिरामीहरूलाई फर्किन्छ। ${w ? refundLine(a, w) : 'तपाईंबाट पैसा लिइँदैन।'}`]
+      : [`Cancel ${who ? `${who}'s` : 'your'} visit ${a.day === 0 ? `today at ${a.time}` : `on ${dayName(a.day)}`}?`, `The time goes back to other patients. ${w ? refundLine(a, w) : "You won't be charged."}`]),
       btn('Cancel visit', 'cancel-fu:today', { kind: 'destructive' }), btn('Keep my visit', 'sheet-close', { kind: 'secondary' })); },
   signout: () => csheet('Sign out of Clinica?', "You'll need a code by SMS to sign back in. Your records stay safe with City Hospital.",
     btn('Sign out', 'sign-out'), btn('Stay signed in', 'sheet-close', { kind: 'secondary' })), // reversible, so Brand, not red
@@ -244,7 +259,7 @@ Object.assign(SCREENS, {
     // R04/T04/V03: grouped by the visit's real date — only a visit today sits under Today; a later one joins Coming up.
     // Run 6 Y02: every visit she has booked, soonest first, each opening its own page. A missed visit shows as the notice instead.
     const vs = visits().filter(v => v.i != null || S.visitDay !== 'missed'), now = vs.filter(v => v.day === 0), soon = vs.filter(v => v.day > 0);
-    const card = v => visitCard(nd(when(v.day, v.time)), place(`${DOCTORS[v.doc].opd}, City Hospital`), v.i == null ? 'appt:today' : `appt:${v.i}`, v.doc); // F02/R04
+    const card = v => <Fragment key={v.i ?? 'today'}>{visitCard(nd(when(v.day, v.time)), place(`${DOCTORS[v.doc].opd}, ${hospOf(v.doc).name}${v.status === 'requested' ? ' · waiting for the hospital to confirm' : ''}`), v.i == null ? 'appt:today' : `appt:${v.i}`, v.doc)}</Fragment>; // F02/R04; I-008: keyed
     const today = now.length ? <div className="inset stack8">{lbl('Today')}{now.map(card)}</div> : null;
     const coming = soon.length || f ? <div className="inset stack8">{lbl('Coming up')}{soon.map(card)}{f ? fuCard('appt:fu') : null}</div> : null;
     let body;
@@ -308,26 +323,27 @@ Object.assign(SCREENS, {
       { cta: added ? null : calBtn(m.key, m.stale ? 'Add the new time' : 'Add to calendar') });
   },
 
-  // Visit day: a state, never an estimate — booked, running late, checked in, done. Run 6 Y02: also any other visit she booked (always 'booked').
+  // Visit day: a state — booked, running late, checked in, done — and while she waits, an estimate beside it (D-011). Run 6 Y02: also any other visit she booked (always 'booked').
   cday: () => {
     const a = openVisit(), v = S.vOpen == null ? S.visitDay : 'booked', d = DOCTORS[a.doc], dr = `Dr. ${surname(d.name)}`, she = a.doc === 'ps' ? 'she' : 'the doctor';
     const N = ne(), u = a.doc === 'ps' ? 'उहाँ' : 'डाक्टर', tm = nd(a.time); // Phase 8: Nepali, honorific for the doctor
+    const E = x => `${waitLine(a.doc, a.time, 'as', x)}${N ? ' (अनुमान, फेरिन सक्छ)।' : ' (an estimate, it can change).'}`; // D-011
     const top = (N ? {
-      late: () => notice('info', `${dr} ढिला हुनुहुन्छ`, `तपाईंको ${tm} को समय कायम छ। ${u} तयार हुनासाथ हामी सन्देश पठाउँछौं।`),
-      checkedin: () => notice('', "You're checked in", `${dr} तयार हुनुभएपछि रिसेप्सनले तपाईंलाई बोलाउनेछ।`, tag(`${d.name} लाई पर्खँदै`, 'info')),
+      late: () => notice('info', `${dr} ढिला हुनुहुन्छ`, `तपाईंको ${tm} को समय कायम छ। ${u} तयार हुनासाथ हामी सन्देश पठाउँछौं। ${E(20)}`),
+      checkedin: () => notice('', "You're checked in", `${dr} तयार हुनुभएपछि रिसेप्सनले तपाईंलाई बोलाउनेछ। ${E(0)}`, tag(`${d.name} लाई पर्खँदै`, 'info')),
       done: () => notice('success', 'Visit complete', `${u}ले थपेपछि ${dr} को टिप्पणी र तपाईंको प्रेस्क्रिप्सन स्वास्थ्यमा देखिनेछन्।`),
       turn: () => notice('success', `${dr} तपाईंका लागि तयार हुनुहुन्छ`, `कृपया अहिले ${d.opd} मा जानुहोस्। यो भुइँ तलामा, फार्मेसी पार गरेपछि छ।`, tag('Your turn', 'info')),
       with: () => notice('info', `तपाईं ${dr} सँग हुनुहुन्छ`, `${u}का टिप्पणी र प्रेस्क्रिप्सन भेटपछि स्वास्थ्यमा हुनेछन्।`, tag('In progress', 'info')),
       ontime: () => notice('success', `${dr} फेरि समयमै हुनुहुन्छ`, `तपाईंको ${tm} को समय ठीक छ। आइपुगेपछि रिसेप्सनमा चेक इन गर्नुहोस्।`),
     } : {
-      late: () => notice('info', `${dr} is running late`, `Your ${a.time} slot is kept. We'll message you as soon as ${she}'s ready.`),
-      checkedin: () => notice('', "You're checked in", `Reception will call you when ${dr} is ready.`, tag(`Waiting for ${d.name}`, 'info')),
+      late: () => notice('info', `${dr} is running late`, `Your ${a.time} slot is kept. We'll message you as soon as ${she}'s ready. ${E(20)}`),
+      checkedin: () => notice('', "You're checked in", `Reception will call you when ${dr} is ready. ${E(0)}`, tag(`Waiting for ${d.name}`, 'info')),
       done: () => notice('success', 'Visit complete', `${dr}'s notes and your prescription will appear in Health once ${she} has added them.`),
       turn: () => notice('success', `${dr} is ready for you`, `Please go to ${d.opd} now. It's on the ground floor, past the pharmacy.`, tag('Your turn', 'info')),
       with: () => notice('info', `You're with ${dr}`, `${a.doc === 'ps' ? 'Her' : "The doctor's"} notes and any prescriptions will be in Health after your visit.`, tag('In progress', 'info')),
       ontime: () => notice('success', `${dr} is back on time`, `Your ${a.time} slot is on time. Check in at reception when you arrive.`),
     })[v]?.();
-    const arrive = sect('When you arrive', list([row('lt-location.svg', place(`${d.opd}, City Hospital`), 'Ground floor, past the pharmacy'),
+    const arrive = sect('When you arrive', list([row('lt-location.svg', place(`${d.opd}, ${hospOf(a.doc).name}`), a.doc && DOCTORS[a.doc].h === 'ch' ? 'Ground floor, past the pharmacy' : hospOf(a.doc).area),
       row('lt-schedule.svg', N ? `${nd(addMin(a.time, -15))} सम्म आइपुग्नुहोस्` : `Arrive by ${addMin(a.time, -15)}`, 'Then check in at reception'),
       v === 'late' || v === 'ontime' ? row('lt-bell.svg', N ? `${u} तयार हुनासाथ हामी खबर गर्नेछौं` : `We'll tell you when ${she}'s ready`, 'No need to watch the app')
       : row('lt-bell.svg', N ? `${dr} ढिला हुनुभएमा` : `If ${dr} is running late`, "We'll message you here")]), 0);
@@ -343,8 +359,8 @@ Object.assign(SCREENS, {
     }[v]?.() || arrive;
     // R23/T14: today's visit (or a later one) can be moved from here too, not only when running late.
     const cancel = btn('Cancel visit', 'sheet:cancelt', { kind: 'secondary' }); // R13: until she's checked in; Run 6 Y02: a later visit too
-    const cta = { booked: () => <>{dirBtn(d.opd)}{btn('Reschedule', 'resched:appt', { kind: 'secondary' })}{cancel}</>, ontime: () => <>{dirBtn(d.opd)}{btn('Reschedule', 'resched:appt', { kind: 'secondary' })}{cancel}</>,
-      late: () => <>{dirBtn(d.opd)}{btn('Reschedule instead', 'resched:appt', { kind: 'secondary' })}{cancel}</>,
+    const cta = { booked: () => <>{dirBtn(d.opd, a.doc)}{btn('Reschedule', 'resched:appt', { kind: 'secondary' })}{cancel}</>, ontime: () => <>{dirBtn(d.opd, a.doc)}{btn('Reschedule', 'resched:appt', { kind: 'secondary' })}{cancel}</>,
+      late: () => <>{dirBtn(d.opd, a.doc)}{btn('Reschedule instead', 'resched:appt', { kind: 'secondary' })}{cancel}</>,
       done: () => btn('Go to Health', 'health-tab', { kind: 'secondary' }) }[v]?.() || null;
     // V14: the reason given and how the fee is paid (F09/W02: Paid · receipt / Not paid · Pay now / Pay at reception).
     const booking = v === 'done' ? null : <div className="stack8">{sect('Your booking', list([...forRow(), row('lt-clipboard.svg', 'Reason for visit', a.reason || 'None given')]), 0)}<div className="inset">{payCard(a)}</div></div>; // Run 6 Y10
@@ -427,17 +443,17 @@ Object.assign(SCREENS, {
     <div className="inset"><p className="body-s">{tr("Your Clinica PIN isn't your phone's PIN. On a shared phone, it's the one thing only you know.")}</p></div></>),
 
   // T05/W02: fees paid in the app, each with its receipt. The wallet is mocked, so the receipt references are made up.
-  pfpay: () => frame('Payments', S.payments.length ? sect('Paid in the app', list(S.payments.map((x, i) => listItem('lt-fee.svg', ne() ? `NPR ${FEE}, ${x.how} बाट · रसिद ${x.ref}` : `NPR ${FEE} with ${x.how} · Receipt ${x.ref}`, // Phase 8
+  pfpay: () => frame('Payments', S.payments.length ? sect('Paid in the app', list(S.payments.map((x, i) => listItem('lt-fee.svg', ne() ? `NPR ${(x.fee ?? FEE).toLocaleString('en-IN')}, ${x.how} बाट · रसिद ${x.ref}` : `NPR ${(x.fee ?? FEE).toLocaleString('en-IN')} with ${x.how} · Receipt ${x.ref}${x.refund != null ? ` · Cancelled, NPR ${x.refund.toLocaleString('en-IN')} refunded` : ''}`, // QA: the fee that was paid // Phase 8
       ne() ? `${x.doc}, ${nd(x.on || when(x.day, x.time))}${x.for !== S.fullName ? ` · ${x.for} का लागि` : ''}` : `${x.doc}, ${x.on || when(x.day, x.time)}${x.for !== S.fullName ? ` · for ${x.for}` : ''}`, `pf-rcpt:${i}`))))
     : centred(empty('icon-info-secondary-28.svg', 'No payments yet', 'Fees you pay in the app show here, with their receipt. Fees paid at reception are on the receipt they give you.'))),
 
   // Run 6 Y15: a receipt to show at the desk or send to family: date, clinic, amount and reference, with Share.
   pfrcpt: () => { const x = S.payments[S.rcpt] || S.payments[0];
     return frame('Receipt', <>
-      <div className="inset"><div className="card neutral stack4"><p className="body-s">{tr('Paid')}</p><p className="h-xl">NPR {FEE}</p><p className="body-s">{ne() ? `${x.how} बाट` : `With ${x.how}`}</p></div></div>
+      <div className="inset"><div className="card neutral stack4"><p className="body-s">{tr('Paid')}</p><p className="h-xl">NPR {(x.fee ?? FEE).toLocaleString('en-IN')}</p><p className="body-s">{ne() ? `${x.how} बाट` : `With ${x.how}`}</p></div></div>
       {sect('Details', list([row('lt-document.svg', 'Reference', x.ref), row('lt-calendar.svg', 'Paid on', ne() ? nd(x.paidOn || `${dayLabel(TODAY)}, 2026`) : x.paidOn || `${dayLabel(TODAY)}, 2026`),
         row('lt-fee.svg', 'For', ne() ? `${x.doc} सँगको भेट, ${nd(x.on || when(x.day, x.time))}` : `Visit with ${x.doc}, ${x.on || when(x.day, x.time)}`), row('icon-person.svg', 'Patient', x.for),
-        row('lt-hospital.svg', 'Paid to', 'City Hospital, Maharajgunj, Kathmandu')]))}
+        row('lt-hospital.svg', 'Paid to', `${HOSPITALS[x.h || 'ch'].name}, ${HOSPITALS[x.h || 'ch'].area}`)]))}
       <div className="inset"><p className="body-s">{tr('Show this at reception if you\'re asked. They can look it up by its reference.')}</p></div></>,
       { cta: btn('Share receipt', 'os:Share receipt') }); },
 
@@ -516,10 +532,12 @@ Object.assign(ACTIONS, {
     if (key === 'today') { // R13: her visit today, before check-in. Run 6 Y02: or whichever visit is open; only that one goes.
       const a = openVisit(), w = a.pay?.paid && WALLETS[a.pay.how]?.[0], day = a.day === 0 ? null : dayName(a.day);
       S.cancelled = { date: DAYS[a.day].date, day: dayName(a.day), time: a.time, cal: S.vOpen == null && S.cal.appt };
-      if (S.vOpen == null) { S.careEmpty = true; S.cal.appt = false; } else S.more = S.more.filter((_, i) => i !== S.vOpen);
+      if (S.vOpen == null) { S.careEmpty = true; S.cal.appt = false; if (S.homeState === 'moved') S.homeState = 'default'; } else S.more = S.more.filter((_, i) => i !== S.vOpen);
       Object.assign(S, { vOpen: null, sheet: null, stack: [], screen: 'care' });
-      toast(ne() ? `${day ? nd(day) : `आज ${nd(a.time)}`} को तपाईंको भेट रद्द भयो।${w ? ` NPR ${FEE} तपाईंको ${w} वालेटमा फर्किँदैछ।` : ''}` // Phase 8
-        : `Your visit ${day ? `on ${day}` : `today at ${a.time}`} is cancelled.${w ? ` NPR ${FEE} is going back to your ${w} wallet.` : ''}`);
+      const back = w && refundOf(a).back; // multi-hospital: what comes back follows the hospital's policy
+      if (w) payOf(a)?.forEach(y => { y.refund = back; }); // QA: Payments shows the refund
+      toast(ne() ? `${day ? nd(day) : `आज ${nd(a.time)}`} को तपाईंको भेट रद्द भयो।${back ? ` NPR ${back.toLocaleString('en-IN')} तपाईंको ${w} वालेटमा फर्किँदैछ।` : ''}` // Phase 8
+        : `Your visit ${day ? `on ${day}` : `today at ${a.time}`} is cancelled.${back ? ` NPR ${back.toLocaleString('en-IN')} is going back to your ${w} wallet.` : ''}`);
       return render();
     }
     S.cancelled = { date: S.followup.day.split(', ')[1], day: S.followup.day, cal: S.cal.fu }; // a calendar copy would now be stale
@@ -546,9 +564,11 @@ Object.assign(ACTIONS, {
     }
     const from = key === 'fu' ? `${S.followup.day}, ${S.followup.time} slot` : a.day === 0 ? `slot today at ${a.time}` : `${dayName(a.day)}, ${a.time} slot`; // Run 7: with the time, so a same-day move is clear
     const stale = S.cal[key] ? (key === 'fu' ? `${S.followup.day}, ${S.followup.time}` : when(a.day, a.time).replace(/^T(oday|omorrow)/, 't$1')) : null;
+    const paid = key !== 'fu' && payOf(a); // QA: Payments follows the visit (found before the visit changes)
     if (key === 'fu') S.followup = { day: `${x.wd}, ${x.date}`, time: S.rsTime, iso: FOLLOW_DAYS[x.i][3] }; // F20
     else if (S.vOpen != null) { takeSlot(a.doc, x.i, S.rsTime); Object.assign(a, { day: x.i, time: S.rsTime }); } // Run 6 Y02: another visit moves on its own
     else { takeSlot(a.doc, x.i, S.rsTime); S.appt = { ...a, day: x.i, time: S.rsTime }; S.visitDay = 'booked'; }
+    paid && paid.forEach(y => Object.assign(y, { day: x.i, time: S.rsTime, on: null }));
     S.cal[key] = false; S.moved = { key, from, stale };
     toast(ne() ? `भेट ${nd(x.wd)}, ${nd(S.rsTime)} मा सारियो।` : `Visit moved to ${x.wd}, ${S.rsTime}.`); // W03: announced once, by the shared toast
     S.screen = 'cmoved'; render(); // replaces the picker, so Back returns to the appointment
@@ -625,7 +645,7 @@ FLOW.push(
   ['Care — visit day', [
     ['C07', 'Visit day', "From 01 — today's visit", 'Where to go, when to arrive, and the one promise: a message if the doctor is running late. State, never an estimate: the clinic can\'t observe the consult room, so the app never guesses at minutes.', () => ({ screen: 'cday', stack: ['care'] })],
     ['C08', 'Running late', 'The clinic flags a delay', 'Info tone: something is happening now. The slot is kept; no estimate of how late.', () => ({ screen: 'cday', stack: ['care'], visitDay: 'late' })],
-    ['C09', 'Checked in', 'Checked in at reception', 'State only — waiting. No queue position and no minutes, which the clinic cannot observe honestly.', () => ({ screen: 'cday', stack: ['care'], visitDay: 'checkedin' })],
+    ['C09', 'Checked in', 'Checked in at reception', 'Waiting, with an estimated wait and how many people are before her, counted from the doctor\u2019s queue and marked as an estimate (D-011).', () => ({ screen: 'cday', stack: ['care'], visitDay: 'checkedin' })],
     ['C10', 'Visit complete', 'After the consultation', 'Notes arrive in Health when the doctor adds them. The follow-up is bookable right here.', () => ({ screen: 'cday', stack: ['care'], visitDay: 'done', followup: null })],
   ]],
   ['Care — unhappy and empty', [

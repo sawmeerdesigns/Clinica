@@ -90,5 +90,68 @@ export const PHONE_END = { as: '4412', bt: '7310', sm: '2265', di: '9047', kg: '
 export const phoneOf = k => PHONE_END[k] ? `+977 98XX-XX${PHONE_END[k]}` : '';
 
 // ---------- fees ----------
-export const FEE = 800; // NPR, the consultation fee
+export const FEE = 800; // NPR, City Hospital's consultation fee
+
+// ---------- the hospital network (multi-hospital spec, Dec 2026) ----------
+// One patient account books at any participating hospital; each hospital keeps its own hours, fees, rules and staff.
+// City Hospital is the prototype's home tenant (its staff apps are the ones in the demo). The others are fictional.
+// closed: weekday numbers (0 Sun … 6 Sat). confirm: 'instant', or 'desk' (staff confirm requests). avg: minutes per consultation,
+// for the wait estimate. cancel: the policy shown before booking (rule 12), and refund: how much of a wallet payment comes back
+// when cancelled late (late = within lateHrs of the visit).
+export const HOSPITALS = {
+  ch: { name: 'City Hospital', area: 'Maharajgunj, Kathmandu', km: 1.2, hours: 'Sun–Fri, 9 AM–5 PM', closed: [6], closedText: 'Closed on Saturdays',
+    confirm: 'instant', avg: 12, lateHrs: 0, refund: 1, phone: '+977 1-4412345', // the reception number the app already calls
+    cancel: 'Free to cancel any time before you check in. A wallet payment goes back to your wallet.',
+    depts: ['General medicine', 'Cardiology', 'Dermatology', 'Paediatrics', 'Gynaecology'], status: 'active', joined: 'Aug 2026' },
+  lk: { name: 'Lakeside Medical Centre', area: 'Jhamsikhel, Lalitpur', km: 4.8, hours: 'Every day, 8 AM–6 PM', closed: [], closedText: 'Open every day',
+    confirm: 'instant', avg: 15, lateHrs: 4, refund: 0.5, phone: '+977 1-5000000',
+    cancel: 'Free to cancel up to 4 hours before. After that, half of a wallet payment is refunded.',
+    depts: ['General medicine', 'Cardiology', 'Ophthalmology'], status: 'active', joined: 'Jun 2026' },
+  hv: { name: 'Hillview Hospital', area: 'Suryabinayak, Bhaktapur', km: 11.5, hours: 'Sun–Fri, 10 AM–4 PM', closed: [6], closedText: 'Closed on Saturdays',
+    confirm: 'desk', avg: 10, lateHrs: 24, refund: 0, phone: '+977 1-6000000',
+    cancel: 'Free to cancel until the day before. Same-day cancellations are not refunded.',
+    depts: ['General medicine', 'Paediatrics', 'Dental'], status: 'active', joined: 'Jul 2026' },
+  rv: { name: 'Riverside Clinic', area: 'Bharatpur, Chitwan', km: 146, hours: 'Sun–Fri, 9 AM–5 PM', closed: [6], closedText: 'Closed on Saturdays',
+    confirm: 'desk', avg: 12, lateHrs: 24, refund: 0, phone: '+977 56-000000',
+    cancel: 'Free to cancel until the day before.', depts: ['General medicine'], status: 'pending', joined: '' }, // waiting for platform approval: not bookable
+};
+export const LIVE = Object.keys(HOSPITALS).filter(h => HOSPITALS[h].status === 'active'); // what patients can search
+// What every doctor (all hospitals) says about themselves. City Hospital's roster keeps its keys; h is the hospital, pid the person,
+// so one doctor working at two hospitals is two bookable listings of one professional account (spec: doctor affiliations).
+export const PROFILE = {
+  ps: ['MBBS, MD (Internal Medicine)', 11, 'Nepali, English, Hindi'], rs: ['MBBS, MD (General Practice)', 14, 'Nepali, English'],
+  aj: ['MBBS', 7, 'Nepali, English, Newari'], bt: ['MBBS, MD (Dermatology)', 9, 'Nepali, English'], sr: ['MBBS, MD (Paediatrics)', 8, 'Nepali, English, Rai'],
+  kg: ['MBBS, MS (Obstetrics and Gynaecology)', 6, 'Nepali, English'], sk: ['MBBS, DM (Cardiology)', 16, 'Nepali, English'], ms: ['MBBS, MD (Dermatology)', 4, 'Nepali, English'],
+  rp: ['MBBS, MD (Internal Medicine)', 12, 'Nepali, English'], sb: ['MBBS, MS (Ophthalmology)', 10, 'Nepali, English, Newari'],
+  am: ['MBBS, DM (Cardiology)', 13, 'Nepali, English, Hindi'], dk: ['MBBS', 5, 'Nepali, English'], ag: ['MBBS, MD (Paediatrics)', 9, 'Nepali, English, Gurung'],
+  nt: ['BDS, MDS (Conservative Dentistry)', 8, 'Nepali, English'],
+};
+// Network doctors outside City Hospital. Same shape as DOCTORS; wk: the weekdays they work there.
+export const NETWORK_DOCTORS = {
+  ps_lk: { pid: 'ps', h: 'lk', name: 'Dr. Priya Sharma', ini: 'PS', sex: 'Female', spec: GM, opd: 'Room 3', days: 'Sat, 10 AM–12 PM', wk: [6], fee: 1000,
+    times: ['10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM'], busy: { 1: ['10:30 AM'] } }, // her Saturday clinic, while City Hospital is closed
+  rp: { h: 'lk', name: 'Dr. Rajan Pokharel', ini: 'RP', sex: 'Male', spec: GM, opd: 'Room 1', days: 'Every day, 8 AM–6 PM', fee: 1000, // QA: his times run to 5 PM
+    times: ['8:30 AM', '9:00 AM', '12:00 PM', '4:30 PM', '5:00 PM'], busy: { 0: ['8:30 AM', '9:00 AM', '12:00 PM'] } },
+  am: { h: 'lk', name: 'Dr. Arjun Malla', ini: 'AM', sex: 'Male', spec: 'Cardiology', opd: 'Room 6', days: 'Every day, 10 AM–6 PM', fee: 1500,
+    times: ['2:00 PM', '3:00 PM', '5:30 PM'], busy: { 0: ['2:00 PM'] } }, // a cardiologist free today while City's is off on Fridays
+  sb: { h: 'lk', name: 'Dr. Sushila Bhandari', ini: 'SB', sex: 'Female', spec: 'Ophthalmology', opd: 'Eye clinic', days: 'Sun–Fri, 9 AM–1 PM', wk: [0, 1, 2, 3, 4, 5], fee: 1200,
+    times: ['9:00 AM', '9:30 AM', '11:00 AM', '12:30 PM'], busy: { 0: 'all' } },
+  dk: { h: 'hv', name: 'Dr. Deepak Karki', ini: 'DK', sex: 'Male', spec: GM, opd: 'OPD 1', days: 'Sun–Fri, 10 AM–4 PM', fee: 600,
+    times: ['10:00 AM', '1:00 PM', '3:00 PM', '3:30 PM'], busy: { 0: ['10:00 AM', '1:00 PM'] } },
+  ag: { h: 'hv', name: 'Dr. Asha Gurung', ini: 'AG', sex: 'Female', spec: 'Paediatrics', opd: 'OPD 3', days: 'Sun–Fri, 10 AM–4 PM', fee: 600,
+    times: ['10:30 AM', '11:00 AM', '2:30 PM'], busy: {} },
+  nt: { h: 'hv', name: 'Dr. Nirmala Thapa', ini: 'NT', sex: 'Female', spec: 'Dental', opd: 'Dental unit', days: 'Sun–Thu, 10 AM–4 PM', wk: [0, 1, 2, 3, 4], fee: 700,
+    times: ['10:00 AM', '11:30 AM', '2:00 PM'], busy: { 2: ['10:00 AM'] } },
+};
+Object.values(DOCTORS).forEach(d => { d.h = 'ch'; }); // City Hospital's roster
+Object.assign(DOCTORS, NETWORK_DOCTORS); // one listing table for the patient app; City Hospital's staff apps filter by h === 'ch'
+export const CITY = k => DOCTORS[k].h === 'ch';
+export const hospOf = k => HOSPITALS[DOCTORS[k]?.h || 'ch'];
+export const feeOf = k => DOCTORS[k]?.fee ?? FEE;
+export const pidOf = k => DOCTORS[k]?.pid || k;
+export const profileOf = k => PROFILE[pidOf(k)] || ['', 0, ''];
+// Another hospital where the same doctor sees patients (one professional account, several affiliations).
+export const elsewhere = k => Object.keys(DOCTORS).filter(o => o !== k && pidOf(o) === pidOf(k));
+// A day the doctor isn't seeing patients at that hospital: the hospital is closed, or it isn't one of their days there.
+export const offOn = (k, d) => { const w = d.getDay(), doc = DOCTORS[k]; return hospOf(k).closed.includes(w) || (doc.wk ? !doc.wk.includes(w) : false); };
 export const WALLETS = { esewa: ['eSewa', 'e'], khalti: ['Khalti', 'K'], fonepay: ['Fonepay', 'F'] }; // the chosen one is S.payWith

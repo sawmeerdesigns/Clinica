@@ -55,18 +55,18 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   // ---- Booking flow ----
   await p.evaluate(() => jumpTo('09')); await p.click('text=Anisha Sharma');
   assert(await p.isVisible('text=Your next appointment'), 'choosing yourself → Home (B01)');
-  await p.click('.qa >> text=Book a visit'); assert(await p.isVisible('text=3 doctors at City Hospital'), 'Find doctor (B02)');
+  await p.click('.qa >> text=Book a visit'); assert(await p.isVisible('text=5 doctors at 3 hospitals'), 'Find doctor across hospitals (B02)');
   await p.fill('#q', 'ramesh'); assert(await p.isVisible('text=1 doctor at City Hospital'), 'search filters doctors');
-  await p.click('[data-act="clear-q"]'); assert(await p.isVisible('text=3 doctors at City Hospital'), 'clear search');
-  await p.click('.specs >> text=Cardiology'); assert(await p.isVisible('#phone >> text=1 doctor in Cardiology') && await p.isVisible('[data-act="doctor:sk"]'), "Cardiology: Dr. Suman KC, and his row opens (SB08)");
+  await p.click('[data-act="clear-q"]'); assert(await p.isVisible('text=5 doctors at 3 hospitals'), 'clear search');
+  await p.click('.specs >> text=Cardiology'); assert(await p.isVisible('#phone >> text=2 doctors at 2 hospitals') && await p.isVisible('[data-act="doctor:sk"]') && await p.isVisible('[data-act="doctor:am"]'), "Cardiology: Dr. Suman KC and Lakeside's Dr. Malla, rows open (SB08, multi-hospital)");
   await p.fill('#q', 'fever'); assert(await p.isVisible('#phone >> text=Fever is usually seen in General medicine.') && !(await p.isVisible('.specs')), 'condition search explains itself (SB06)');
-  await p.fill('#q', 'eye'); assert(await p.isVisible('#phone >> text=No eye doctors at City Hospital'), 'no eye doctor (SB07)');
+  await p.fill('#q', 'eye'); assert(await p.isVisible('#phone >> text=Eye is usually seen in Ophthalmology.') && await p.isVisible('[data-act="doctor:sb"]'), 'eye search finds the network eye doctor (SB07, multi-hospital)');
   await p.click('[data-act="clear-q"]');
   await p.click('.specs >> text=General medicine');
   await p.click('text=Dr. Ramesh Shrestha'); assert(await p.isVisible('text=No times left today'), 'no slots (B07)');
   assert(!(await p.isVisible('.cta >> text=Book')), 'no Book button when nothing to book');
   await p.click('text=See Thu, Sep 3'); assert(await p.isVisible('text=Choose a time'), 'next opening shows times');
-  await p.click('[aria-label=Back]'); await p.click('text=Dr. Priya Sharma');
+  await p.click('[aria-label=Back]'); await p.click('[data-act="doctor:ps"]');
   assert(await p.isDisabled('.pick.day >> text=Sat'), 'Saturday closed');
   assert(await p.isDisabled('.pick.time >> text=10:30 AM'), 'taken slot disabled');
   assert(await p.isDisabled('.cta .btn'), 'Book disabled until a time is picked');
@@ -309,7 +309,7 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.click('[data-act="fd-today"]'); await p.click('.radio-row:has-text("Female")');
   assert(await P('text=Show 1 doctor'), 'the count before applying (SB12)'); await p.click('#phone >> text=Show 1 doctor');
   assert(await P('text=Available today · Female doctor') && await P('text=Dr. Priya Sharma') && !(await P('text=Dr. Ramesh Shrestha')), 'filtered, and says so (SB13)');
-  await p.click('.filt-row >> text=Clear'); assert(await P('text=3 doctors at City Hospital'), 'clear filters');
+  await p.click('.filt-row >> text=Clear'); assert(await P('text=5 doctors at 3 hospitals'), 'clear filters');
   await p.click('[data-act="doctor:ps"]'); await p.click('[aria-label="Save doctor"]'); assert(await p.getAttribute('[data-act="fav:ps"] img', 'src') === 'assets/icon-heart-filled.svg', 'saved: a filled heart (SB14)');
   await p.click('[aria-label=Back]'); assert(await P('.sec-label:text-is("Saved")'), 'saved doctors on top (SB15)');
   // reschedule: the time was taken meanwhile
@@ -823,7 +823,8 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await J('B04'); await p.click('.pay-tile:has-text("Khalti")'); await W(); await p.click('#phone >> text=Confirm booking');
   assert(await P('.as-cancel:text-is("Pay later")'), 'Y26: the wallet sheet says Pay later, not Cancel');
   assert(await p.evaluate(() => { const t = document.querySelector('.toast'), a = document.querySelector('.as'); return !t || t.getBoundingClientRect().bottom <= a.getBoundingClientRect().top; }), 'Y08: the toast sits above the sheet, not over its buttons');
-  await p.evaluate(() => { toast('Focus test', ['Undo', 'noop'], 300); render(); }); await p.focus('.toast-act'); await p.waitForTimeout(1500); assert(await P('.toast >> text=Focus test'), 'Y11: the toast waits while it has focus');
+  // focus in the same tick: a separate p.focus() could land after the 300 ms toast under load (was flaky)
+  await p.evaluate(() => { toast('Focus test', ['Undo', 'noop'], 300); render(); document.querySelector('.toast-act').focus(); }); await p.waitForTimeout(1500); assert(await P('.toast >> text=Focus test'), 'Y11: the toast waits while it has focus');
   await p.evaluate(() => document.activeElement.blur());
   await J('P05'); await p.evaluate(() => { S.pin = null; render(); }); assert(await P('text=Set a PIN first') && await p.isDisabled('[role=switch]:has-text("Also lock appointments")') && !(await P('text=Change PIN')), 'Y09/Y26: no PIN, so the lock says to set one');
   await J('P12'); assert(await has('NPR 800 with eSewa · Receipt ESEWA-47906') && await has('Dr. Ramesh Shrestha, Aug 12, 11:00 AM'), 'Z36: Payments shows her Aug 12 visit, paid in the app');
@@ -893,12 +894,79 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('button.btn:text-is("Unlock")'); assert(await P('text=Enter your PIN'), 'Y05: her PIN was kept, so unlocking asks for it'); await pin('1234'); assert(await P('text=Taking now'), 'Y05: and opens Health');
   await p.click('[data-tab="reception"]'); assert(await P('text=22 patients across the hospital') && await P('.k-row:has-text("Gita Basnet")') && await p.evaluate(() => drStatus('sk')) === 'waiting', 'Y05: the walk-in and the check-in survive the reload');
   await p.click('[data-tab="admin"]'); await p.click('.k-ni >> text=Settings'); assert(await has('Sabina Rai: Front desk → Front desk + approves leave'), 'Y05: the role change and its audit entry survive the reload');
+  // Multi-hospital network (patient side + doctor workspace)
+  await J('MH02'); assert(await P('text=Lakeside Medical Centre') && await P('text=Hillview Hospital') && !(await P('text=Riverside Clinic')), 'MH02: live hospitals only, Riverside pending');
+  await J('MH03'); assert(await P('text=Free to cancel up to 4 hours before') && await P('text=Ophthalmology'), 'MH03: cancel policy and departments before booking');
+  await J('MH04'); assert(await p.isDisabled('.pick.day >> nth=0') && !(await p.isDisabled('.pick.day >> text=Sat')) && await P('text=NPR 1,000'), 'MH04: Lakeside listing is Saturdays only, with its own fee');
+  await J('MH05'); assert(await P('text=Dr. Deepak Karki') && await P('text=Hillview Hospital, 11.5 km'), 'MH05: compare side by side');
+  await J('MH08'); assert(await P('text=Call 102') && await P('[data-act="doctor:sk"]'), 'MH08: red-flag search offers 102 first, still lists doctors');
+  await J('SH03'); assert(await P('text=/About \\d+ min · \\d+ (person|people) before you/'), 'D-011: checked in shows an estimate beside the state');
+  await J('MH09'); await p.click('#phone >> text=Keep 5:30 PM'); assert(await has('Kept:') && await p.evaluate(() => S.appt.time) === '5:30 PM', 'MH09: keep the moved time');
+  await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.click('.radio-row:has-text("Hillview Hospital")'); await p.click('#phone .sheet .btn.primary');
+  assert((await p.$$eval('#phone .doc-where', e => e.map(x => x.textContent))).every(x => x.includes('Hillview')), 'hospital filter: only Hillview rows');
+  await J('B02'); await p.evaluate(() => { S.hStatus.lk = 'suspended'; render(); }); assert(!(await P('.doc-where:has-text("Lakeside")')), 'a suspended hospital drops out of search');
+  await J('B02'); await p.click('[data-act="doctor:dk"]'); await p.click('.pick.time:not([disabled]) >> nth=0'); await p.click('.cta .btn');
+  assert(await P('text=Confirmed by Hillview Hospital')||await P('text=staff confirm'), 'MH: Review says how Hillview confirms');
+  await p.click('.pay-tile:has-text("Pay at reception")'); await p.waitForTimeout(450); await p.click('#phone >> text=Confirm booking'); await p.waitForTimeout(300);
+  assert(await P('text=Request sent') && await P('text=Waiting for Hillview Hospital to confirm'), 'MH07: desk-confirmed hospital sends a request');
+  await p.waitForTimeout(8500); assert(await has('Hillview Hospital confirmed your visit'), 'MH07: the desk confirms');
+  // QA round (2026-12-09): fixes from the three-tester pass
+  await J('B03'); await p.evaluate(() => { S.hStatus.lk = 'suspended'; render(); }); assert(!(await P('text=Also at Lakeside')), 'QA: a suspended hospital is not offered through Also at');
+  await p.evaluate(() => { S.hStatus = {}; render(); });
+  await J('B02'); await p.fill('#q', 'Dr. Sharma'); assert(await P('[data-act="doctor:ps"]'), 'QA: "Dr. Sharma" finds her'); await p.fill('#q', 'bhaktapur'); assert(await P('[data-act="doctor:dk"]'), 'QA: area search');
+  await J('MH03'); await p.click('#phone >> text=Call +977 1-5000000'); assert(await has('Lakeside Medical Centre reception'), "QA: the call prompt names the hospital whose number it is"); await p.keyboard.press('Escape');
+  await J('MH05'); await p.evaluate(() => { S.cmp = ['ps']; render(); }); assert(await P('text=Add 2 doctors to compare'), 'QA: compare with one doctor explains itself');
+  await J('MH09'); await p.click('#phone >> text=Cancel visit'); await p.click('#phone >> text=Keep my visit'); assert(await p.evaluate(() => S.homeState === 'moved' && !S.appt.moved), 'QA: keeping the visit from the cancel sheet changes nothing');
+  await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.keyboard.press('Escape'); assert(await p.evaluate(() => !S.sheet), 'QA: Escape closes a sheet');
+  await p.evaluate(() => { S.payments.unshift({ ref: 'QA-1', how: 'eSewa', fee: 1000, h: 'lk', doc: 'Dr. Rajan Pokharel', day: 1, time: '10:00 AM', for: S.fullName }); S.rcpt = 0; S.app = 'patient'; S.screen = 'pfrcpt'; S.sheet = null; render(); });
+  assert(await P('text=NPR 1,000') && await P('text=Lakeside Medical Centre, Jhamsikhel'), 'QA: the receipt shows the fee paid and the hospital paid');
+  // QA round 2
+  await J('B02'); await p.fill('#q', 'hillview dental'); assert(await P('[data-act="doctor:nt"]') && !(await P('[data-act="doctor:sb"]')), 'QA2: a condition plus a hospital narrows to that hospital');
+  await p.fill('#q', 'chest pain'); assert(await P('[data-act="doctor:sk"]'), 'QA2: chest pain still lists cardiologists');
+  await J('SH02'); assert(await P('text=/Expect to be seen around \\d+:\\d+ (AM|PM)/'), 'QA2: a late estimate is anchored to a time');
+  await J('B04'); await p.evaluate(() => { S.doc = 'ag'; S.day = 2; S.time = '10:00 AM'; S.bookFor = 'Ramesh Sharma'; render(); }); assert(await P('text=Paediatrics sees children up to 16'), 'QA2: an adult booking Paediatrics is told');
+  await p.evaluate(() => { S.bookFor = null; render(); });
+  await J('HR02'); await p.click('#phone >> text=Edit'); await p.click('#phone >> text=Save changes'); assert(await has("Maya Tuladhar's record saved."), 'QA2: a seed record with no phone can be edited and saved');
+  await J('D02w'); assert(await P('text=No clinic here today') && await P('text=never clash'), 'D02w: doctor workspace at a second hospital');
   // Responsive pass: no frame scrolls the page sideways at tablet or phone width (tables scroll inside themselves)
   for (const w of [900, 390]) { const q = await b.newPage({ viewport: { width: w, height: 900 } }); q.on('pageerror', e => errs.push(e.message)); await q.goto(process.env.URL || 'http://localhost:5173'); await q.waitForTimeout(600);
     const wide = await q.evaluate(() => frameIds().filter(n => { jumpTo(n); return document.documentElement.scrollWidth > innerWidth + 1; }));
     assert(!wide.length, `responsive: nothing wider than a ${w} px window (${wide.join(', ')})`);
     if (w === 390) { await q.evaluate(() => jumpTo('K11')); assert(!(await q.isVisible('.k-list')) && await q.isVisible('.k-detail'), 'responsive: on a phone the Doctor Dashboard shows the open patient, not the list under it'); }
     await q.close(); }
+  // ---- Multi-hospital, hospital side: tenant scope, tokens and waits, affiliations, analytics, platform admin ----
+  await J('T04'); assert(await P('.k-side >> text=City Hospital') && await has("City Hospital's workspace. Staff here see only City Hospital's"), 'MH: the staff app says whose workspace it is');
+  await J('R01'); assert(await P('.k-row:has-text("Rita Thapa") >> text=Token') && await P('.k-row:has-text("Rita Thapa") >> text=Estimated wait: about'), 'MH: a waiting patient has a token and an estimated wait (R01)');
+  assert(!(await P('.k-row:has-text("Prakash Adhikari") >> text=Token')), 'MH: no token before check-in');
+  const rows = await p.$$eval('#phone .k-row', r => r.map(x => x.textContent)), cnt = t => rows.filter(x => x.includes(t)).length;
+  await J('RC01'); assert(await P('text=Estimated wait') && await P('text=An estimate — it changes if a visit runs long.'), 'MH: the wait is labelled as an estimate (RC01)');
+  await J('R02'); await p.click('#phone >> text=Check in'); await p.click('.csheet .btn.primary');
+  assert(await P('text=Token 18') && (await p.textContent('.toast-region')).includes('Token 18'), 'MH: check-in hands out the next token and says it (R03)');
+  await p.click('#phone >> a.k-link'); await p.click('[data-act="st-arr:pa"]'); await p.click('#phone >> text=Check in'); await p.click('.csheet .btn.primary');
+  assert(await P('text=Token 19') && await p.evaluate(() => S.tok.sk === 18 && S.tok.pa === 19), 'MH: tokens go up in check-in order and are kept in state');
+  await p.evaluate(() => render()); await p.click('#phone >> a.k-link'); assert(await P('.k-row:has-text("Sunita Karki") >> text=Token 18'), 'MH: tokens stay put across re-renders');
+  await J('HR02c'); assert(await has('Also works at') && await has('Lakeside Medical Centre') && await has('Sat, 10 AM–12 PM') && await has('Each hospital manages its own schedule'), "MH: HR sees Dr. Sharma's other hospital, read-only (HR02c)");
+  await J('T02h'); assert(await has('Also works at') && await has('Lakeside Medical Centre'), 'MH: so does the admin doctor page (T02h)');
+  await J('HR02'); assert(!(await has('Also works at')), 'MH: nobody else gets an affiliation they do not have');
+  await J('MS01'); const stat = l => p.textContent(`#phone .st-stat:has-text("${l}") .k-h2`).then(Number);
+  assert(await stat('Booked') === rows.length && await stat('Completed') === cnt('Completed') && await stat('Not arrived') === cnt('Not arrived') && await stat('Checked in') === rows.length - cnt('Not arrived'),
+    'MH: appointment analytics agree with the arrivals list (MS01)');
+  assert(await has('General medicine · everyday illness') && await has('Cardiology · heart'), 'MH: analytics by department');
+  await J('T04c'); assert(!(await has('Platform admin')), 'MH: the platform role is not offered in Assign roles');
+  await J('T00'); await signStaff('CL-PA-01'); assert(await P('h1:text-is("Overview")') && await P('.k-side >> text=Platform · all hospitals'), 'MH: CL-PA-01 signs in as the platform admin (PA01)');
+  assert((await p.$$('#phone .k-nav a, #phone .k-nav span')).length === 2 && !(await has('Anisha')) && !(await has('CH-2381')), 'MH: the platform admin sees no patient records');
+  assert(await P('.st-stat:has-text("Pending approval") >> text=1') && await has('Riverside Clinic') && await has('0 doctors'), 'MH: overview counts by status and doctors per hospital');
+  await p.click('.k-ni >> text=Hospitals'); await p.click('[data-act="pa-ask:lk|suspended"]');
+  assert(await P(".csheet >> text=Patients can't book at Lakeside Medical Centre while it's suspended") && await P('.csheet >> text=Bookings already made are kept'), 'MH: suspend asks first and says what it means (PA03)');
+  await p.click('.csheet .btn.destructive'); assert(await P('#pa-lk >> text=Suspended') && await P('#pa-lk >> text=Reactivate') && await has('Lakeside Medical Centre: Active → Suspended'), 'MH: suspended, with Reactivate and an audit line (PA04)');
+  await p.evaluate(() => { showApp('patient'); Object.assign(S, { screen: 'finddoctor', stack: ['home'] }); render(); });
+  assert(await P('text=2 hospitals: hours') && !(await P('text=Dr. Arjun Malla')), 'MH: patient search drops the suspended hospital');
+  await p.evaluate(() => showApp('staff')); await p.click('.k-ni >> text=Hospitals'); await p.click('[data-act="pa-set:rv|active"]');
+  assert(await P('#pa-rv >> text=Active') && await has('Riverside Clinic: Pending approval → Active'), 'MH: approving Riverside makes it active (PA05)');
+  await p.click('[data-act="pa-set:lk|active"]'); assert(await P('#pa-lk >> text=Active') && await has('Lakeside Medical Centre: Suspended → Active'), 'MH: reactivate');
+  await p.evaluate(() => { showApp('patient'); Object.assign(S, { screen: 'finddoctor', stack: ['home'] }); render(); }); assert(await P('text=3 hospitals: hours'), 'MH: patient search follows reactivation; approved Riverside stays hidden until it lists a doctor (QA)');
+  await J('PA06'); assert(await P('.csheet >> text=Reject Riverside Clinic?'), 'MH: reject asks first (PA06)');
+  await p.click('.csheet .btn.destructive'); assert(await P('#pa-rv >> text=Rejected') && await P('#pa-rv >> text=Reconsider'), 'MH: rejected, and can be reconsidered (QA)');
   console.log('page errors:', errs);
   if (errs.length) process.exitCode = 1; // CI: a page error fails the run
   await b.close();
