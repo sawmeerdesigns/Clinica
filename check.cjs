@@ -910,6 +910,16 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.click('.pay-tile:has-text("Pay at reception")'); await p.waitForTimeout(450); await p.click('#phone >> text=Confirm booking'); await p.waitForTimeout(300);
   assert(await P('text=Request sent') && await P('text=Waiting for Hillview Hospital to confirm'), 'MH07: desk-confirmed hospital sends a request');
   await p.waitForTimeout(8500); assert(await has('Hillview Hospital confirmed your visit'), 'MH07: the desk confirms');
+  // QA round (2026-12-09): fixes from the three-tester pass
+  await J('B03'); await p.evaluate(() => { S.hStatus.lk = 'suspended'; render(); }); assert(!(await P('text=Also at Lakeside')), 'QA: a suspended hospital is not offered through Also at');
+  await p.evaluate(() => { S.hStatus = {}; render(); });
+  await J('B02'); await p.fill('#q', 'Dr. Sharma'); assert(await P('[data-act="doctor:ps"]'), 'QA: "Dr. Sharma" finds her'); await p.fill('#q', 'bhaktapur'); assert(await P('[data-act="doctor:dk"]'), 'QA: area search');
+  await J('MH03'); await p.click('#phone >> text=Call +977 1-5000000'); assert(await has('Lakeside Medical Centre reception'), "QA: the call prompt names the hospital whose number it is"); await p.keyboard.press('Escape');
+  await J('MH05'); await p.evaluate(() => { S.cmp = ['ps']; render(); }); assert(await P('text=Add 2 doctors to compare'), 'QA: compare with one doctor explains itself');
+  await J('MH09'); await p.click('#phone >> text=Cancel visit'); await p.click('#phone >> text=Keep my visit'); assert(await p.evaluate(() => S.homeState === 'moved' && !S.appt.moved), 'QA: keeping the visit from the cancel sheet changes nothing');
+  await J('B02'); await p.click('[aria-label="Filter doctors"]'); await p.keyboard.press('Escape'); assert(await p.evaluate(() => !S.sheet), 'QA: Escape closes a sheet');
+  await p.evaluate(() => { S.payments.unshift({ ref: 'QA-1', how: 'eSewa', fee: 1000, h: 'lk', doc: 'Dr. Rajan Pokharel', day: 1, time: '10:00 AM', for: S.fullName }); S.rcpt = 0; S.app = 'patient'; S.screen = 'pfrcpt'; S.sheet = null; render(); });
+  assert(await P('text=NPR 1,000') && await P('text=Lakeside Medical Centre, Jhamsikhel'), 'QA: the receipt shows the fee paid and the hospital paid');
   await J('D02w'); assert(await P('text=No clinic here today') && await P('text=never clash'), 'D02w: doctor workspace at a second hospital');
   // Responsive pass: no frame scrolls the page sideways at tablet or phone width (tables scroll inside themselves)
   for (const w of [900, 390]) { const q = await b.newPage({ viewport: { width: w, height: 900 } }); q.on('pageerror', e => errs.push(e.message)); await q.goto(process.env.URL || 'http://localhost:5173'); await q.waitForTimeout(600);
@@ -947,9 +957,9 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await p.evaluate(() => showApp('staff')); await p.click('.k-ni >> text=Hospitals'); await p.click('[data-act="pa-set:rv|active"]');
   assert(await P('#pa-rv >> text=Active') && await has('Riverside Clinic: Pending approval → Active'), 'MH: approving Riverside makes it active (PA05)');
   await p.click('[data-act="pa-set:lk|active"]'); assert(await P('#pa-lk >> text=Active') && await has('Lakeside Medical Centre: Suspended → Active'), 'MH: reactivate');
-  await p.evaluate(() => { showApp('patient'); Object.assign(S, { screen: 'finddoctor', stack: ['home'] }); render(); }); assert(await P('text=4 hospitals: hours'), 'MH: patient search follows approval and reactivation');
+  await p.evaluate(() => { showApp('patient'); Object.assign(S, { screen: 'finddoctor', stack: ['home'] }); render(); }); assert(await P('text=3 hospitals: hours'), 'MH: patient search follows reactivation; approved Riverside stays hidden until it lists a doctor (QA)');
   await J('PA06'); assert(await P('.csheet >> text=Reject Riverside Clinic?'), 'MH: reject asks first (PA06)');
-  await p.click('.csheet .btn.destructive'); assert(await P('#pa-rv >> text=Rejected') && !(await P('#pa-rv .btn')), 'MH: rejected');
+  await p.click('.csheet .btn.destructive'); assert(await P('#pa-rv >> text=Rejected') && await P('#pa-rv >> text=Reconsider'), 'MH: rejected, and can be reconsidered (QA)');
   console.log('page errors:', errs);
   if (errs.length) process.exitCode = 1; // CI: a page error fails the run
   await b.close();

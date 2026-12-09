@@ -76,11 +76,12 @@ export const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).to
 export const waitLine = (doc, time, self, extra = 0) => { const w = waitEst(doc, time, self), m = w.min + extra;
   return L(`About ${m} min · ${w.ahead === 0 ? "you're next" : `${w.ahead} ${w.ahead === 1 ? 'person' : 'people'} before you`}`,
     `करिब ${m} मिनेट · ${w.ahead === 0 ? 'अब तपाईंको पालो' : `तपाईंअघि ${w.ahead} जना`}`); };
-export const estNote = () => <p className="body-s tertiary est-note">{tr('An estimate. It can change if someone needs longer.')}</p>;
+export const estNote = () => <p className="body-s est-note" style={{ color: 'var(--text-secondary)' }}>{tr('An estimate. It can change if someone needs longer.')}</p>;
 // Multi-hospital pieces: where a listing is, and how its hospital books. live(): hospitals patients can book now; the platform
 // admin approves or suspends them (S.hStatus overrides data.js).
 export const hStatus = h => S.hStatus[h] || HOSPITALS[h].status;
-export const live = () => Object.keys(HOSPITALS).filter(h => hStatus(h) === 'active');
+export const live = () => Object.keys(HOSPITALS).filter(h => hStatus(h) === 'active' && Object.values(DOCTORS).some(d => d.h === h)); // QA: an approved hospital with no doctors isn't bookable yet
+const bookable = k => live().includes(DOCTORS[k].h); // QA: every route to a booking checks this, not just search
 export const hName = k => tr(hospOf(k).name);
 export const npr = n => `NPR ${n.toLocaleString('en-IN')}`;
 
@@ -130,14 +131,15 @@ export function payHandOff(a) {
 export const fuClash = () => { const a = visits().find(v => v.doc === S.doc); // Run 6 Y02: any of her visits, not only S.appt
   return S.fuOf && a ? notice('warn', L(`You already have a visit with Dr. ${surname(DOCTORS[a.doc].name)}`, `Dr. ${surname(DOCTORS[a.doc].name)} सँग तपाईंको भेट पहिले नै छ`),
     L(`${when(a.day, a.time)}. You can talk about this report then, so you may not need another visit.`, `${when(a.day, a.time)}। त्यतिबेला यो रिपोर्टबारे कुरा गर्न सक्नुहुन्छ, त्यसैले अर्को भेट नचाहिन सक्छ।`)) : null; };
-export const callBtn = size => <a className={`btn secondary ${size}`} href="tel:+97710000000"><img src={`${A}icon-call.svg`} width="24" height="24" alt="" />{tr('Call the clinic')}</a>;
+const telOf = k => `tel:${(k && DOCTORS[k] ? hospOf(k) : HOSPITALS.ch).phone.replace(/[^+\d]/g, '')}`; // QA: the doctor's own hospital
+export const callBtn = (size, k = S.doc) => <a className={`btn secondary ${size}`} href={telOf(k)}><img src={`${A}icon-call.svg`} width="24" height="24" alt="" />{tr('Call the clinic')}</a>;
 
 // Item, Content/Appointment. A chevron means the whole card is interactive.
 export function apptCard(a, link = false) { // link: true for S.appt, or the data-act of another visit
   const d = DOCTORS[a.doc], T = link ? 'button' : 'div';
   return <T className="card appt" data-act={link ? (link === true ? 'appt:today' : link) : undefined}>
     {/* The OPD slip: the room is the token the patient carries, so it sits on the stub */}
-    <span className="stub"><small>OPD</small><b>{d.opd.replace('OPD ', '')}</b></span>
+    <span className="stub">{(([, s, n]) => <><small>{s}</small><b>{n}</b></>)(/^(OPD|Room) (.+)$/.exec(d.opd) || [, 'Room', d.opd])}</span>
     <span className="appt-t"><span className="h-s">{d.name}</span><span className="when">{when(a.day, a.time)}</span><span className="where">{hName(a.doc)}</span>{a.status === 'requested' ? tag('Waiting for the hospital to confirm', 'warn') : null}</span>
     {link ? <img src={`${A}icon-chevron-right.svg`} width="20" height="20" alt="" /> : null}
   </T>;
@@ -217,8 +219,8 @@ Object.assign(SCREENS, {
     const today = st === 'moved' ? // Multi-hospital (problem 25): the hospital moved the doctor's clinic, and the patient chooses
       <div className="card warn notice">
         <div className="text"><p className="h-s">{L(`Your visit moved to ${S.movedTo}`, `तपाईंको भेट ${nd(S.movedTo)} मा सारियो`)}</p>
-          <p className="body-s">{L(`${d.name}'s clinic starts an hour later today. Your ${a.time} slot moved to ${S.movedTo}. Keep it, pick another time, or cancel for a full refund.`,
-            `${d.name} को क्लिनिक आज एक घण्टा ढिलो सुरु हुन्छ। तपाईंको ${nd(a.time)} को समय ${nd(S.movedTo)} मा सारियो। यही राख्नुहोस्, अर्को समय छान्नुहोस्, वा पूरा पैसा फिर्ता लिएर रद्द गर्नुहोस्।`)}</p></div>
+          <p className="body-s">{L(`${d.name}'s clinic starts an hour later today. Your ${a.time} slot moved to ${S.movedTo}. Keep it, pick another time, or cancel${a.pay?.paid ? ' for a full refund' : ''}.`,
+            `${d.name} को क्लिनिक आज एक घण्टा ढिलो सुरु हुन्छ। तपाईंको ${nd(a.time)} को समय ${nd(S.movedTo)} मा सारियो। यही राख्नुहोस्, अर्को समय छान्नुहोस्, वा ${a.pay?.paid ? 'पूरा पैसा फिर्ता लिएर ' : ''}रद्द गर्नुहोस्।`)}</p></div>
         {btn(L(`Keep ${S.movedTo}`, `${nd(S.movedTo)} राख्नुहोस्`), 'moved-keep', { size: 'l' })}{btn('Choose another time', 'moved-other', { kind: 'secondary', size: 'l' })}{btn('Cancel visit', 'moved-cancel', { kind: 'secondary', size: 'l' })}
       </div> : st === 'cancelled' ?
       <div className="card error notice">
@@ -281,8 +283,8 @@ Object.assign(SCREENS, {
           {SPECIALTIES.map(s => <button key={s} className="tile spec" role="radio" aria-checked={S.specialty === s} data-act={`spec:${s}`}>
             <img src={specIcon(s, S.specialty === s)} width="28" height="28" alt="" />{tr(s)}</button>)}
         </div>
-        {Object.keys(DOCTORS).some(k => S.fav[k]) && !S.query.trim() ? <div className="stack4"><div className="inset">{lbl(L('Saved', 'सेभ गरिएका'))}</div>
-          <div className="list">{sepJoin(Object.keys(DOCTORS).filter(k => S.fav[k]).map(docRow))}</div></div> : null}
+        {Object.keys(DOCTORS).some(k => S.fav[k] && bookable(k)) && !S.query.trim() ? <div className="stack4"><div className="inset">{lbl(L('Saved', 'सेभ गरिएका'))}</div>
+          <div className="list">{sepJoin(Object.keys(DOCTORS).filter(k => S.fav[k] && bookable(k)).map(docRow))}</div></div> : null}
         {!S.query.trim() ? <div className="list">{listItem('lt-hospital.svg', 'Browse hospitals', L(`${live().length} hospitals: hours, departments, fees and cancelling`, `${live().length} अस्पताल: समय, विभाग, शुल्क र रद्द गर्ने नियम`), 'hospitals')}</div> : null}
         <div id="doclist">{docList()}</div><p className="vh" aria-live="polite">{S.query.trim() ? docCount : ''}</p>{/* W18: the result count is announced */}
       </div>
@@ -315,7 +317,7 @@ Object.assign(SCREENS, {
             {DAYS.map((x, i) => {
               const sel = i === S.day, off = !freeTimes(S.doc, i).length, shut = offOn(S.doc, dayAt(i));
               return <button key={i} className="pick day" role="radio" aria-checked={sel} disabled={off && !sel} data-act={`day:${i}`}
-                aria-label={`${tr(`${i === 0 ? 'Today' : x.wd}, ${x.date}`)}${shut ? L(', closed', ', बन्द') : off ? L(', fully booked', ', सबै बुक भइसके') : ''}`}><span className="d1">{tr(x.d)}</span><span className="d2">{tr(x.date)}</span></button>;
+                aria-label={`${tr(`${i === 0 ? 'Today' : x.wd}, ${x.date}`)}${shut ? (hospOf(S.doc).closed.includes(dayAt(i).getDay()) ? L(', closed', ', बन्द') : L(', not here this day', ', यो दिन हुनुहुन्न'))  : off ? L(', fully booked', ', सबै बुक भइसके') : ''}`}><span className="d1">{tr(x.d)}</span><span className="d2">{tr(x.date)}</span></button>;
             })}
           </div>
           <p className="hint">{n0 > 1 ? L(`Fully booked until ${dayName(n0)}. ${closedTxt}.`, `${nd(dayName(n0))} सम्म सबै समय बुक भइसके। ${closedTxt}।`) : closedTxt}</p>
@@ -340,7 +342,7 @@ Object.assign(SCREENS, {
         <div className="stack7"><div className="inset">{label('About the doctor')}</div>
           {rows([row('lt-doctor.svg', 'Qualifications', qual), row('lt-history.svg', 'Experience', L(`${exp} years in practice`, `${exp} वर्षको अनुभव`)), row('lt-info.svg', 'Speaks', langs)])}</div>
         <div className="stack7"><div className="inset">{label('Where')}</div>
-          <div className="list">{sepJoin([hospRow(d.h), ...elsewhere(S.doc).map(o => <button className="list-item" data-act={`doctor:${o}`}>{lead('lt-hospital.svg')}
+          <div className="list">{sepJoin([hospRow(d.h), ...elsewhere(S.doc).filter(bookable).map(o => <button className="list-item" data-act={`doctor:${o}`}>{lead('lt-hospital.svg')}
             <span className="text"><span className="item-title">{L(`Also at ${tr(hospOf(o).name)}`, `${tr(hospOf(o).name)} मा पनि`)}</span><span className="body-s">{tr(DOCTORS[o].days)} · {npr(feeOf(o))}</span></span>{chev}</button>)])}</div></div>
         <div className="inset">{btn(S.cmp.includes(S.doc) ? 'Remove from compare' : 'Add to compare', `cmp:${S.doc}`, { kind: 'secondary', size: 'l' })}</div>
       </div>
@@ -407,7 +409,7 @@ Object.assign(SCREENS, {
       <div className="body center">
         <div className="success-mark"><img src={`${A}icon-task-alt.svg`} width="36" height="36" alt="" /></div>
         <h1 className="h-lp">{tr(req ? 'Request sent' : 'Appointment booked')}</h1>{/* W03/W13: focused on arrival */}
-        <div className="inset"><p className="confirm-line">{ne() ? `${other ? first : 'तपाईं'} ${d.name} सँग ${when(a.day, a.time).replace(/^(आज|भोलि),/, '$1')} मा बुक हुनुभयो।` /* Phase 8 */
+        <div className="inset"><p className="confirm-line">{req ? L(`We've asked ${H.name} to book ${other ? first : 'you'} with ${d.name}, ${when(a.day, a.time)}.`, `${tr(H.name)} लाई ${other ? first : 'तपाईं'} लाई ${d.name} सँग ${when(a.day, a.time)} मा बुक गर्न अनुरोध गरियो।`) : ne() ? `${other ? first : 'तपाईं'} ${d.name} सँग ${when(a.day, a.time).replace(/^(आज|भोलि),/, '$1')} मा बुक हुनुभयो।` /* Phase 8 */
           : <>{other ? `${first} is` : "You're"} booked with {d.name} {a.day === 0 ? `at ${a.time} today` : `${rel(a.day)} at ${a.time}`}.</>}</p></div>
         {S.bookedOnce ? <div className="inset" style={{ alignSelf: 'stretch' }}>{notice('success', "You're booked once", "Trying again didn't make a second booking.")}</div> : null}{/* W14 */}
         {req ? <div className="inset" style={{ alignSelf: 'stretch' }}>{notice('warn', L(`Waiting for ${H.name} to confirm`, `${tr(H.name)} को पुष्टि पर्खँदै`), confirmText(a.doc && d.h))}</div> : null}
@@ -417,7 +419,7 @@ Object.assign(SCREENS, {
         <div className="inset" style={{ alignSelf: 'stretch' }}><div className="notes">
           <div className="note-line"><img src={`${A}icon-schedule.svg`} width="18" height="18" alt="" /><p>{tr('Arrive 15 minutes early and check in at the reception desk.')}</p></div>
           <div className="note-line"><img src={`${A}icon-info-18.svg`} width="18" height="18" alt="" /><p>{tr("You have a set time, so you don't queue as a walk-in. Bring an ID, the medicines you take and any recent reports.")}</p></div>
-          <div className="note-line"><img src={`${A}lt-location.svg`} width="18" height="18" alt="" /><p>{tr(H.name)}, {tr(H.area)}. <a href={MAPS_Q(d.h)} target="_blank" rel="noopener">{tr('Get directions')}</a></p></div>
+          <div className="note-line"><img src={`${A}lt-location.svg`} width="18" height="18" alt="" /><p>{tr(H.name)}, {tr(H.area)}. <a href={MAPS_Q(d.h)} target="_blank" rel="noopener" data-where={`${H.name}, ${H.area}`}>{tr('Get directions')}</a></p></div>
           <div className="note-line"><img src={`${A}icon-chat.svg`} width="18" height="18" alt="" /><p>{other
             ? L(`Details sent by SMS. To see ${first}'s appointments, switch to him in Profile.`, `विवरण SMS बाट पठाइयो। ${first} का अपोइन्टमेन्ट हेर्न प्रोफाइलमा उहाँमा स्विच गर्नुहोस्।`)
             : ne() ? <>विवरण {maskedEl()} मा SMS बाट पठाइयो।</> : <>Details sent by SMS to {maskedEl()}.</>}</p></div>
@@ -468,7 +470,8 @@ export const sortDocs = ids => [...ids].sort((a, b) => { const x = SORTS[S.sort]
 export function docsFor(f = S.filt) {
   const q = S.query.trim().toLowerCase(), cond = q && CONDITIONS.find(([re]) => re.test(q));
   return sortDocs(Object.keys(DOCTORS).filter(id => filtMatch(id, f) && (cond ? DOCTORS[id].spec === cond[1]
-    : q ? `${DOCTORS[id].name} ${DOCTORS[id].spec} ${hospOf(id).name}`.toLowerCase().includes(q) : DOCTORS[id].spec === S.specialty)));
+    : q ? q.replace(/\bdr\b\.?/g, ' ').split(/\s+/).filter(Boolean).every(w => `${DOCTORS[id].name} ${DOCTORS[id].spec} ${hospOf(id).name} ${hospOf(id).area}`.toLowerCase().includes(w)) // QA: 'Dr. Sharma', 'Bhaktapur'
+    : DOCTORS[id].spec === S.specialty)));
 }
 const atWhere = docs => { const hs = [...new Set(docs.map(k => DOCTORS[k].h))];
   return hs.length === 1 ? L(`${plural(docs.length, 'doctor')} at ${HOSPITALS[hs[0]].name}`, `${tr(HOSPITALS[hs[0]].name)}मा ${plural(docs.length, 'doctor')}`)
@@ -483,9 +486,9 @@ export function docList() {
   if (!docs.length) docCount = tr('No doctors match');
   if (!docs.length) return <>{redFlag()}{empty('icon-search-secondary-28.svg', q ? L(`No doctors match “${S.query.trim()}”`, `“${S.query.trim()}” सँग मिल्ने डाक्टर भेटिएनन्`) : L(`No ${spec.toLowerCase()} doctors match`, `मिल्ने ${tr(spec)} डाक्टर भेटिएनन्`),
     filtersOn() ? 'Try clearing the filters, or call the clinic to ask who can see you.' : 'Try another specialty, or call the clinic to ask who can see you.',
-    <>{filtersOn() ? btn('Clear filters', 'filter-clear', { size: 'l' }) : null}<a className="btn secondary l" href="tel:+97710000000">{tr('Call the clinic')}</a></>)}</>;
+    <>{filtersOn() ? btn('Clear filters', 'filter-clear', { size: 'l' }) : null}<a className="btn secondary l" href={telOf(S.filt.h !== 'any' ? Object.keys(DOCTORS).find(k => DOCTORS[k].h === S.filt.h) : null)}>{tr('Call the clinic')}</a></>)}</>;
   const count = docCount = atWhere(docs);
-  return <>{redFlag()}{cond ? <div className="inset"><p className="search-hint">{S.query.trim()[0].toUpperCase() + S.query.trim().slice(1)} {L(`is usually seen in ${spec}.`, `सामान्यतया ${tr(spec)}मा हेरिन्छ।`)}</p></div> : null}
+  return <>{redFlag()}{cond ? <div className="inset"><p className="search-hint">{S.query.trim().toLowerCase().includes(spec.toLowerCase()) ? L(`Showing ${spec} doctors.`, `${tr(spec)} का डाक्टरहरू।`) : <>{S.query.trim()[0].toUpperCase() + S.query.trim().slice(1)} {L(`is usually seen in ${spec}.`, `सामान्यतया ${tr(spec)}मा हेरिन्छ।`)}</>}</p></div> : null}
     {filtersOn() ? <div className="inset filt-row"><p>{[S.filt.today && tr('Available today'), S.filt.sex !== 'Any' && L(`${S.filt.sex} doctor`, `${tr(S.filt.sex)} डाक्टर`), S.filt.h && S.filt.h !== 'any' && tr(HOSPITALS[S.filt.h].name)].filter(Boolean).join(' · ')}</p>
       <button className="btn secondary s" data-act="filter-clear">{tr('Clear')}</button></div> : null}
     <div className="inset sort-row"><p className="sec-label">{count}</p>
@@ -500,7 +503,7 @@ const PLAIN_DEPT = { 'General medicine': 'Everyday illness: fever, cough, blood 
 export const hospRow = h => { const H = HOSPITALS[h];
   return <button className="list-item" data-act={`hosp:${h}`}>{lead('lt-hospital.svg')}<span className="text"><span className="item-title">{tr(H.name)}</span>
     <span className="body-s">{tr(H.area)} · {H.km} km · {tr(H.hours)}</span></span>{chev}</button>; };
-const fees = h => { const f = Object.keys(DOCTORS).filter(k => DOCTORS[k].h === h).map(feeOf); const lo = Math.min(...f), hi = Math.max(...f);
+const fees = h => { const f = Object.keys(DOCTORS).filter(k => DOCTORS[k].h === h).map(feeOf); if (!f.length) return tr('No doctors listed yet'); const lo = Math.min(...f), hi = Math.max(...f);
   return lo === hi ? npr(lo) : `${npr(lo)}–${hi.toLocaleString('en-IN')}`; };
 export const confirmText = h => HOSPITALS[h].confirm === 'desk'
   ? L(`${HOSPITALS[h].name} staff confirm each request, usually within an hour. You'll get an SMS either way.`, `${tr(HOSPITALS[h].name)} का कर्मचारीले हरेक अनुरोध प्रायः एक घण्टाभित्र पुष्टि गर्छन्। जे भए पनि SMS आउँछ।`)
@@ -525,7 +528,7 @@ Object.assign(SCREENS, {
       {statusBar()}{bar({ title: H.name })}
       <div className="body g20">
         <div className="inset stack8"><p className="body-s">{tr(H.area)} · {L(`${H.km} km away`, `${H.km} किमी टाढा`)}</p><p className="body-s">{tr(H.hours)}</p>
-          <div className="btn-row"><a className="btn secondary s" href={MAPS_Q(h)} target="_blank" rel="noopener">{tr('Get directions')}</a><a className="btn secondary s" href={`tel:${H.phone.replace(/[^+\d]/g, '')}`}>{tr('Call')} {H.phone}</a></div></div>
+          <div className="btn-row"><a className="btn secondary s" href={MAPS_Q(h)} target="_blank" rel="noopener" data-where={`${H.name}, ${H.area}`}>{tr('Get directions')}</a><a className="btn secondary s" href={`tel:${H.phone.replace(/[^+\d]/g, '')}`}>{tr('Call')} {H.phone}</a></div></div>
         <div className="stack7"><div className="inset">{label('Departments')}</div>
           <div className="list">{sepJoin(H.depts.map(k => <button className="list-item" data-act={`hdept:${h}|${k}`}><span className="lead-tile"><img src={specIcon(k).replace('/sp-', '/lt-sp-')} width="20" height="20" alt="" /></span>
             <span className="text"><span className="item-title">{tr(k)}</span><span className="body-s">{tr(PLAIN_DEPT[k])} · {plural(docs(k), 'doctor')}</span></span>{chev}</button>))}</div></div>
@@ -542,17 +545,19 @@ Object.assign(SCREENS, {
 
   compare: () => {
     const ks = S.cmp, cols = { gridTemplateColumns: `repeat(${ks.length}, minmax(0, 1fr))` };
+    if (ks.length < 2) return <div className="screen">{statusBar()}{bar({ title: 'Compare doctors' })}<div className="body g20">{empty('qa-book.svg', 'Add 2 doctors to compare',
+      'On a doctor\'s page, tap Add to compare. You can compare up to 3.', btn('Find a doctor', 'back', { kind: 'secondary', size: 'l' }))}</div></div>; // QA: no half-empty table
     const line = (l, f) => <div className="cmp-row"><p className="sec-label">{tr(l)}</p><div className="cmp-vals" style={cols}>{ks.map(k => <p key={k} className="body-s">{f(k)}</p>)}</div></div>;
     const nx = k => { const n = nextOpen(k); return n < 0 ? tr('No openings this week') : when(n, freeTimes(k, n)[0]); };
     return (
     <div className="screen">
       {statusBar()}{bar({ title: 'Compare doctors' })}
       <div className="body g20"><div className="inset stack16">
-        <div className="cmp-vals cmp-head" style={cols}>{ks.map(k => <div key={k} className="stack4"><span className="avatar" aria-hidden="true">{DOCTORS[k].ini}</span><p className="h-s">{DOCTORS[k].name}</p><p className="body-s">{tr(DOCTORS[k].spec)}</p></div>)}</div>
+        <div className="cmp-vals cmp-head" style={cols}>{ks.map(k => <div key={k} className="stack4"><span className="avatar" aria-hidden="true">{DOCTORS[k].ini}</span><h2 className="h-s">{DOCTORS[k].name}</h2><p className="body-s">{tr(DOCTORS[k].spec)}</p></div>)}</div>
         {line('Hospital', k => `${hName(k)}, ${hospOf(k).km} km`)}{line('Next opening', nx)}{line('Fee', k => npr(feeOf(k)))}
         {line('Experience', k => L(`${profileOf(k)[1]} years`, `${profileOf(k)[1]} वर्ष`))}{line('Qualifications', k => profileOf(k)[0])}{line('Speaks', k => profileOf(k)[2])}
         {line('Confirmation', k => hospOf(k).confirm === 'desk' ? tr('Staff confirm, within an hour') : tr('Straight away'))}{line('Cancelling', k => tr(hospOf(k).cancel))}
-        <div className="cmp-vals" style={cols}>{ks.map(k => <Fragment key={k}>{btn('See times', `doctor:${k}`, { kind: 'secondary', size: 's' })}</Fragment>)}</div>
+        <div className="cmp-vals" style={cols}>{ks.map(k => <Fragment key={k}><button className="btn secondary s" data-act={`doctor:${k}`} aria-label={L(`See times for ${DOCTORS[k].name}`, `${DOCTORS[k].name} को समय हेर्नुहोस्`)}>{tr('See times')}</button></Fragment>)}</div>
       </div></div>
       <div className="cta">{btn('Clear compare', 'cmp-clear', { kind: 'secondary' })}</div>
       {homeInd()}
@@ -588,10 +593,12 @@ export function bookedDone() { // the patient's own visit becomes theirs; a visi
 // is confirmed 8 seconds later, with the SMS-style toast the patient would get.
 export function confirmLater(b) {
   setTimeout(() => {
-    const all = [S.appt, ...S.more, ...Object.values(S.people || {}).flatMap(p => [p.appt, ...(p.more || [])])];
-    all.filter(v => v && v.doc === b.doc && v.day === b.day && v.time === b.time && v.status === 'requested').forEach(v => { v.status = 'confirmed'; });
-    b.status = 'confirmed';
-    toast(L(`${hospOf(b.doc).name} confirmed your visit: ${when(b.day, b.time)}.`, `${tr(hospOf(b.doc).name)} ले तपाईंको भेट पुष्टि गर्‍यो: ${when(b.day, b.time)}।`)); render();
+    const all = [S.careEmpty ? null : S.appt, ...S.more, ...Object.values(S.people || {}).flatMap(p => [p.careEmpty ? null : p.appt, ...(p.more || [])])];
+    const hit = all.filter(v => v && v.doc === b.doc && v.day === b.day && v.time === b.time && v.status === 'requested');
+    if (!hit.length) return; // QA: cancelled before the desk answered, so there's nothing to confirm
+    hit.forEach(v => { v.status = 'confirmed'; }); b.status = 'confirmed';
+    const who = b.for && b.for !== S.fullName ? b.for.split(' ')[0] : null;
+    toast(L(`${hospOf(b.doc).name} confirmed ${who ? `${who}'s` : 'your'} visit: ${when(b.day, b.time)}.`, `${tr(hospOf(b.doc).name)} ले ${who ? `${who} को` : 'तपाईंको'} भेट पुष्टि गर्‍यो: ${when(b.day, b.time)}।`)); render();
   }, 8000);
 }
 
@@ -629,15 +636,15 @@ Object.assign(ACTIONS, {
   'fd-h': arg => { S.fdraft.h = arg; render(); },
   'filter-apply': () => { S.filt = { ...S.fdraft }; S.sheet = null; render(); },
   'filter-clear': () => { S.filt = { today: false, sex: 'Any', h: 'any' }; S.sheet = null; render(); },
-  doctor: arg => { S.doc = arg; S.day = 0; S.time = null; S.fuOf = null; go('doctor'); },
+  doctor: arg => { S.doc = arg; S.day = Math.max(0, DAYS.findIndex((_, i) => !offOn(arg, dayAt(i)))); S.time = null; S.fuOf = null; go('doctor'); }, // QA: open on a day the doctor is there
   fav: arg => { S.fav[arg] = !S.fav[arg]; render(); },
   // Multi-hospital
   hospitals: () => go('hospitals'),
   hosp: arg => { S.hosp = arg; go('hospital'); },
-  hdept: arg => { const [h, k] = arg.split('|'); S.specialty = k; S.query = ''; S.filt = { ...S.filt, h }; go('finddoctor'); },
+  hdept: arg => { const [h, k] = arg.split('|'); S.specialty = k; S.query = ''; S.filt = { ...S.filt, h }; S.deptFilt = true; go('finddoctor'); }, // back() clears it (below)
   sort: arg => { S.sort = arg; render(); },
   cmp: arg => { if (S.cmp.includes(arg)) S.cmp = S.cmp.filter(k => k !== arg);
-    else if (S.cmp.length >= 3) return toast(L('You can compare up to 3 doctors. Remove one first.', 'एकपटकमा 3 जना डाक्टर मात्र तुलना गर्न सकिन्छ। पहिले एक जना हटाउनुहोस्।'));
+    else if (S.cmp.length >= 3) { toast(L('You can compare up to 3 doctors. Remove one first.', 'एकपटकमा 3 जना डाक्टर मात्र तुलना गर्न सकिन्छ। पहिले एक जना हटाउनुहोस्।')); return render(); }
     else S.cmp = [...S.cmp, arg];
     render(); },
   'cmp-go': () => go('compare'),
@@ -645,10 +652,12 @@ Object.assign(ACTIONS, {
   day: (arg, el) => { S.day = +arg; S.time = null; render(); // Run 6 Y21: "See Sun, Aug 30" lands on that day's times, not the page
     if (!el.matches('.pick')) $phone().querySelector('.pick.time:not([disabled])')?.focus(); },
   time: arg => { S.time = arg; render(); },
-  book: () => { if (holds(S.doc, S.day)) { S.sheet = 'dupvisit'; return render(); } go('review'); }, // Run 6 Y02: a second visit that day asks first
+  book: () => { if (!bookable(S.doc)) return toast(L(`${hospOf(S.doc).name} isn't taking bookings right now.`, `${tr(hospOf(S.doc).name)} ले अहिले बुकिङ लिइरहेको छैन।`));
+    if (holds(S.doc, S.day)) { S.sheet = 'dupvisit'; return render(); } go('review'); }, // Run 6 Y02: a second visit that day asks first
   'book-anyway': () => { S.sheet = null; go('review'); },
   confirm: () => {
-    if (!S.payWith || Date.now() - shownAt < 400) return; // R10: a payment choice first, and a second tap of a double-tap is ignored
+    if (!S.payWith || Date.now() - shownAt < 400) return;
+    if (!bookable(S.doc)) { toast(L(`${hospOf(S.doc).name} isn't taking bookings right now.`, `${tr(hospOf(S.doc).name)} ले अहिले बुकिङ लिइरहेको छैन।`)); return render(); } // suspended while she was reviewing // R10: a payment choice first, and a second tap of a double-tap is ignored
     const fail = S.offline ? 'offline' : S.failNext, mine = S.booked && S.booked.doc === S.doc && S.booked.day === S.day && S.booked.time === S.time;
     const toFailed = kind => { S.failKind = kind; S.screen === 'failed' ? render() : go('failed'); };
     if (fail === 'offline') return toFailed('offline'); // never left the phone: certainly nothing booked, retrying is safe
@@ -671,8 +680,8 @@ Object.assign(ACTIONS, {
   'pay-ok': () => {
     const a = S.payFor, p = a.pay, w = WALLETS[p.how][0], FEE = feeOf(a.doc);
     Object.assign(p, { paid: true, ref: `${w.toUpperCase()}-${48213 + S.payments.filter(x => !x.on).length}` });
-    S.payments.unshift({ ref: p.ref, how: w, fee: FEE, h: DOCTORS[a.doc].h, doc: DOCTORS[a.doc].name, day: a.day, time: a.time, for: a.for || S.fullName }); // Figma sync: keep day/time, not a phrase in the language of the moment
-    S.sheet = null; toast(L(`Paid NPR ${FEE} with ${w}. Receipt ${p.ref}.`, `${w} बाट NPR ${FEE} तिरियो। रसिद ${p.ref}।`)); render();
+    S.payments.unshift({ ref: p.ref, how: w, fee: feeOf(a.doc), h: DOCTORS[a.doc].h, doc: DOCTORS[a.doc].name, day: a.day, time: a.time, for: a.for || S.fullName }); // Figma sync: keep day/time, not a phrase in the language of the moment
+    S.sheet = null; toast(L(`Paid ${npr(feeOf(a.doc))} with ${w}. Receipt ${p.ref}.`, `${w} बाट ${npr(feeOf(a.doc))} तिरियो। रसिद ${p.ref}।`)); render();
   },
   'book-for': arg => { S.bookFor = arg; S.sheet = null; render(); }, // choosing closes the sheet: a single choice needs no Done
   'another-time': () => { S.time = null; backTo('doctor'); },
@@ -682,8 +691,8 @@ Object.assign(ACTIONS, {
   'allow-notif': () => { S.notif = 'on'; toHome(); },
   'not-now': () => { S.notNow++; toHome(); },
   'moved-keep': () => { S.appt = { ...S.appt, time: S.movedTo }; S.homeState = 'default'; toast(L(`Kept: ${when(S.appt.day, S.appt.time)}.`, `राखियो: ${when(S.appt.day, S.appt.time)}।`)); render(); },
-  'moved-cancel': () => { S.vOpen = null; S.appt = { ...S.appt, moved: true }; S.homeState = 'default'; S.sheet = 'cancelt'; render(); }, // the hospital's change: always a full refund
-  'moved-other': () => { S.homeState = 'default'; S.doc = S.appt.doc; S.day = S.appt.day; S.time = null; go('doctor'); },
+  'moved-cancel': () => { S.vOpen = null; S.sheet = 'cancelt'; render(); }, // QA: nothing changes until she confirms; care.jsx refunds a moved visit in full
+  'moved-other': () => { S.appt = { ...S.appt, time: S.movedTo }; S.homeState = 'default'; S.vOpen = null; ACTIONS.resched('appt'); }, // QA: a reschedule of this visit, not a second booking
   rebook: () => { // 'Book another time' returns to her availability, with today gone
     S.taken[`${S.appt.doc}|0`] = 'all';
     S.doc = S.appt.doc; S.day = 0; S.time = null;

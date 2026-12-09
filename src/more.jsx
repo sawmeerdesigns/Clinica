@@ -261,7 +261,8 @@ export function interceptLink(e) {
   e.preventDefault();
   const h = a.getAttribute('href');
   openSys(h === 'tel:102' ? { title: 'Ambulance', sub: '102', confirm: 'Call 102', href: 'tel:102' }
-    : h.startsWith('tel:') ? { title: 'City Hospital reception', sub: '+977 1-4412345', confirm: 'Call +977 1-4412345', href: CLINIC_TEL }
+    : h.startsWith('tel:') ? (H => ({ title: `${H.name} reception`, sub: H.phone, confirm: `Call ${H.phone}`, href: h }))( // QA: the hospital whose number it is
+      Object.values(HOSPITALS).find(H => `tel:${H.phone.replace(/[^+\d]/g, '')}` === h) || HOSPITALS.ch)
     : { title: 'Open Maps for directions to', sub: a.dataset.where || 'City Hospital, Maharajgunj, Kathmandu', confirm: 'Open Maps', href: h, blank: true });
   return true;
 }

@@ -100,17 +100,17 @@ export const FEE = 800; // NPR, City Hospital's consultation fee
 // when cancelled late (late = within lateHrs of the visit).
 export const HOSPITALS = {
   ch: { name: 'City Hospital', area: 'Maharajgunj, Kathmandu', km: 1.2, hours: 'Sun–Fri, 9 AM–5 PM', closed: [6], closedText: 'Closed on Saturdays',
-    confirm: 'instant', avg: 12, lateHrs: 0, refund: 1, phone: '+977 1-4000000',
+    confirm: 'instant', avg: 12, lateHrs: 0, refund: 1, phone: '+977 1-4412345', // the reception number the app already calls
     cancel: 'Free to cancel any time before you check in. A wallet payment goes back to your wallet.',
     depts: ['General medicine', 'Cardiology', 'Dermatology', 'Paediatrics', 'Gynaecology'], status: 'active', joined: 'Aug 2026' },
   lk: { name: 'Lakeside Medical Centre', area: 'Jhamsikhel, Lalitpur', km: 4.8, hours: 'Every day, 8 AM–6 PM', closed: [], closedText: 'Open every day',
     confirm: 'instant', avg: 15, lateHrs: 4, refund: 0.5, phone: '+977 1-5000000',
     cancel: 'Free to cancel up to 4 hours before. After that, half of a wallet payment is refunded.',
-    depts: ['General medicine', 'Cardiology', 'Ophthalmology'], status: 'active', joined: 'Oct 2026' },
+    depts: ['General medicine', 'Cardiology', 'Ophthalmology'], status: 'active', joined: 'Jun 2026' },
   hv: { name: 'Hillview Hospital', area: 'Suryabinayak, Bhaktapur', km: 11.5, hours: 'Sun–Fri, 10 AM–4 PM', closed: [6], closedText: 'Closed on Saturdays',
     confirm: 'desk', avg: 10, lateHrs: 24, refund: 0, phone: '+977 1-6000000',
     cancel: 'Free to cancel until the day before. Same-day cancellations are not refunded.',
-    depts: ['General medicine', 'Paediatrics', 'Dental'], status: 'active', joined: 'Nov 2026' },
+    depts: ['General medicine', 'Paediatrics', 'Dental'], status: 'active', joined: 'Jul 2026' },
   rv: { name: 'Riverside Clinic', area: 'Bharatpur, Chitwan', km: 146, hours: 'Sun–Fri, 9 AM–5 PM', closed: [6], closedText: 'Closed on Saturdays',
     confirm: 'desk', avg: 12, lateHrs: 24, refund: 0, phone: '+977 56-000000',
     cancel: 'Free to cancel until the day before.', depts: ['General medicine'], status: 'pending', joined: '' }, // waiting for platform approval: not bookable
@@ -130,7 +130,7 @@ export const PROFILE = {
 export const NETWORK_DOCTORS = {
   ps_lk: { pid: 'ps', h: 'lk', name: 'Dr. Priya Sharma', ini: 'PS', sex: 'Female', spec: GM, opd: 'Room 3', days: 'Sat, 10 AM–12 PM', wk: [6], fee: 1000,
     times: ['10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM'], busy: { 1: ['10:30 AM'] } }, // her Saturday clinic, while City Hospital is closed
-  rp: { h: 'lk', name: 'Dr. Rajan Pokharel', ini: 'RP', sex: 'Male', spec: GM, opd: 'Room 1', days: 'Every day, 8 AM–2 PM', fee: 1000,
+  rp: { h: 'lk', name: 'Dr. Rajan Pokharel', ini: 'RP', sex: 'Male', spec: GM, opd: 'Room 1', days: 'Every day, 8 AM–6 PM', fee: 1000, // QA: his times run to 5 PM
     times: ['8:30 AM', '9:00 AM', '12:00 PM', '4:30 PM', '5:00 PM'], busy: { 0: ['8:30 AM', '9:00 AM', '12:00 PM'] } },
   am: { h: 'lk', name: 'Dr. Arjun Malla', ini: 'AM', sex: 'Male', spec: 'Cardiology', opd: 'Room 6', days: 'Every day, 10 AM–6 PM', fee: 1500,
     times: ['2:00 PM', '3:00 PM', '5:30 PM'], busy: { 0: ['2:00 PM'] } }, // a cardiologist free today while City's is off on Fridays

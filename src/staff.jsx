@@ -93,7 +93,7 @@ export const EXTRA_STATE_ST = () => ({
 });
 extraState(EXTRA_STATE_ST, ORDER.staff);
 export const wkFilled = () => ['name', 'phone', 'age', 'h', 'w', 'doc', 'reason', 'note'].some(k => String(S.wk[k] || '').trim()); // T21: a half-filled walk-in
-export const STAFF_START = () => ({ app: 'staff', screen: 'ssignin', signedIn: true, visitDay: 'checkedin', followup: null });
+export const STAFF_START = () => ({ app: 'staff', screen: 'ssignin', signedIn: true, visitDay: 'checkedin', followup: null, tok: { as: DAY_IN().length + 1 } }); // she's already in when the desk opens, so she holds the next number
 
 // ---------- the shared world ----------
 export const people = () => [...STAFF, ...S.stDocs.map(d => ({ ...d, title: 'Doctor', dept: d.spec, access: 'doctor', emp: d.emp, joined: d.joined || 'Aug 2026' })), ...S.stStaff]
@@ -215,8 +215,11 @@ export function waitEst(doc, time, self) {
 // then takes the next one, kept in S.tok.
 let dayIn;
 const DAY_IN = () => dayIn ||= [...Object.keys(ARR_STATE).filter(k => ARR_STATE[k] !== 'notarrived'),
-  ...Object.entries(EXTRA_STATE_DR().drq).filter(([, v]) => v !== 'notarrived').map(([k]) => k), 'as'].sort((a, b) => mins(DR_PATIENTS[a]?.time || ARR[a][4]) - mins(DR_PATIENTS[b]?.time || ARR[b][4]));
-export const tokenOf = k => S.tok[k] || (arrSt(k) !== 'notarrived' && DAY_IN().indexOf(k) + 1) || null;
+  ...Object.entries(EXTRA_STATE_DR().drq).filter(([, v]) => v !== 'notarrived').map(([k]) => k)].sort((a, b) => mins(DR_PATIENTS[a]?.time || ARR[a][4]) - mins(DR_PATIENTS[b]?.time || ARR[b][4]));
+export const tokenOf = k => { if (S.tok[k]) return S.tok[k]; if (arrSt(k) === 'notarrived') return null;
+  const i = DAY_IN().indexOf(k); if (i >= 0) return i + 1;
+  return (S.tok[k] = nextTok()); }; // QA: Anisha's arrival depends on the patient app, so she takes the next number when first seen in (no gap, no going back)
+  // ponytail: assigned on first read, not at the moment the patient app changes state; fine for one shared demo patient
 export const nextTok = () => DAY_IN().length + Object.keys(S.tok).length + 1;
 // D-011 at the desk: the estimate, worded as one, beside the Waiting tag.
 export const waitText = k => { const a = arr(k), w = waitEst(a.doc, a.time, k);
@@ -392,7 +395,7 @@ Object.assign(SCREENS, {
     const all = arrivals(), by = (ks, st) => ks.filter(k => arrSt(k) === st).length, walk = all.filter(k => arr(k).walkin).length, na = by(all, 'notarrived');
     const late = all.filter(k => arrSt(k) === 'notarrived' && arr(k).time && mins(arr(k).time) < mins(now())).length;
     return sPage(<>{sHead('Appointments', 'Aug 28, 2026 · City Hospital · counted from today\'s arrivals')}
-      {sStats([[all.length - walk, 'Booked', `Plus ${plural(walk, 'walk-in')}`], [all.length - na, 'Checked in', `${by(all, 'waiting')} waiting · ${by(all, 'with')} with a doctor`],
+      {sStats([[all.length - walk, 'Booked', walk ? `Plus ${plural(walk, 'walk-in')}` : 'No walk-ins yet'], [all.length - na, 'Checked in', `${by(all, 'waiting')} waiting · ${by(all, 'with')} with a doctor · ${by(all, 'done')} done`],
         [by(all, 'done'), 'Completed', 'Seen and finished'], [na, 'Not arrived', `${late} past their appointment time`]])}
       {sSec('By department', sKV(depts().map(([k, [, , ids]]) => { const ks = all.filter(x => ids.includes(arr(x).doc));
         return [deptLabel(k), `${plural(ks.length, 'patient')} · ${ks.length - by(ks, 'notarrived')} checked in · ${by(ks, 'done')} completed · ${by(ks, 'notarrived')} not arrived`]; })))}
@@ -619,11 +622,12 @@ Object.assign(SCREENS, {
 
   pahosp: () => { const hs = Object.keys(HOSPITALS), pend = hs.filter(h => hStatus(h) === 'pending').length;
     const acts = (h, st) => ({ pending: <><button className="btn primary st-m" data-act={`pa-set:${h}|active`}>Approve</button><button className="btn destructive st-m" data-act={`pa-ask:${h}|rejected`}>Reject</button></>,
-      active: <button className="btn secondary st-m" data-act={`pa-ask:${h}|suspended`}>Suspend</button>, suspended: <button className="btn secondary st-m" data-act={`pa-set:${h}|active`}>Reactivate</button> })[st] || null;
+      active: <button className="btn secondary st-m" data-act={`pa-ask:${h}|suspended`}>Suspend</button>, suspended: <button className="btn secondary st-m" data-act={`pa-set:${h}|active`}>Reactivate</button>,
+      rejected: <button className="btn secondary st-m" data-act={`pa-set:${h}|pending`}>Reconsider</button> })[st] || null; // QA: a rejection can be undone
     return sPage(<>{sHead('Hospitals', `${plural(hs.length, 'hospital')}${pend ? ` · ${pend} waiting for approval` : ''}`)}
       <div className="st-rows">{sepJoin(hs.map(h => { const x = HOSPITALS[h], st = hStatus(h);
         return <div className="list-item st-dr static" id={`pa-${h}`}><span className="dq-t"><span className="st-nm">{x.name}</span>
-          <span className="dr-body">{x.area} · {x.joined ? `joined ${x.joined}` : 'applied to join'} · {plural(docsAt(h), 'doctor')} · {x.depts.join(', ')}</span>
+          <span className="dr-body">{x.area} · {x.joined ? `joined ${x.joined}` : st === 'pending' ? 'applied to join' : st === 'rejected' ? 'application rejected' : 'joined Aug 2026'} · {plural(docsAt(h), 'doctor')} · {x.depts.join(', ')}</span>
           {st === 'suspended' ? <span className="dr-body tertiary">Patients can't book here; bookings already made are kept.</span> : null}</span>
           {sTag(PA_TAG[st])}<span className="st-chips">{acts(h, st)}</span></div>; }))}</div>
       {/* the role-change audit pattern (R16/T18/W09): who, from → to, who changed it and when */}
@@ -929,7 +933,7 @@ Object.assign(ACTIONS, {
   'pa-ask': arg => { S.paAsk = arg.split('|'); S.sheet = 'pastatus'; render(); },
   'pa-ok': () => ACTIONS['pa-set'](S.paAsk.join('|')),
   'pa-set': arg => { const [h, to] = arg.split('|'), n = HOSPITALS[h].name, from = PA_TAG[hStatus(h)][0];
-    S.hStatus = { ...S.hStatus, [h]: to }; S.paAudit.unshift({ who: n, from, to: PA_TAG[to][0], by: stMe().name, at: now() });
+    S.hStatus = { ...S.hStatus, [h]: to }; S.paAudit.unshift({ who: n, from, to: PA_TAG[to][0], by: stMe().name, at: clock(mins(now()) + S.paAudit.length) }); // QA: a minute apart, not one frozen time
     Object.assign(S, { sheet: null, paAsk: null });
     toast({ active: from === 'Suspended' ? `${n} reactivated. Patients can book there again.` : `${n} approved. Patients can now find and book it.`,
       suspended: `${n} suspended. Patients can't book there; bookings already made are kept.`, rejected: `${n} rejected. It stays out of patient search.` }[to]); render(); },

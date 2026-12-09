@@ -831,7 +831,7 @@ export function Phone() {
     phoneListeners.click.forEach(f => f(e));
   };
   const onKeyDown = e => {
-    if (e.key === 'Escape' && S.picker) { S.picker = null; paint(); }
+    if (e.key === 'Escape' && S.picker) { S.picker = null; paint(); } else if (e.key === 'Escape' && S.sheet && !S.sys) { S.sheet = null; render(); } // QA: Escape closes any sheet
     phoneListeners.keydown.forEach(f => f(e));
   };
   return (

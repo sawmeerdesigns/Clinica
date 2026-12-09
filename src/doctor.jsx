@@ -288,7 +288,8 @@ const drWsSwitch = () => <div className="inset"><div className="sorts" role="rad
   {drWsOf().map(([h]) => <button key={h} className="chip" role="radio" aria-checked={S.drWs === h} data-act={`d-ws:${h}`}>{HOSPITALS[h].name}</button>)}</div></div>;
 function drWorkspace() {
   const k = drWsOf().find(([h]) => h === S.drWs)[1], d = ALL[k], H = HOSPITALS[S.drWs];
-  const booked = [S.appt, ...S.more].filter(v => v && v.doc === k);
+  const booked = [...Object.entries(d.busy || {}).flatMap(([day, ts]) => ts.map(time => ({ day: +day, time, for: 'A Lakeside patient' }))), // QA: bookings made elsewhere too
+    ...[S.appt, ...S.more].filter(v => v && v.doc === k)].sort((a, b) => a.day - b.day || new Date(`1/1/1 ${a.time}`) - new Date(`1/1/1 ${b.time}`));
   return drScreen(<div className="body" style={{ gap: 12 }}>{drWsSwitch()}
     <div className="inset"><div className="card notice info"><div className="text"><p className="h-s">No clinic here today</p>
       <p className="dr-body">Your {H.name} clinic is {d.days}, {d.opd}. City Hospital is closed on Saturdays, so the two never clash.</p></div></div></div>
