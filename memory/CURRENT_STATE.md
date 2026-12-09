@@ -4,14 +4,11 @@ _Rewrite in place; never append history here (that goes in sessions/ and CHANGEL
 
 ## Checkpoint
 
-- **Last updated:** 2026-12-08, session 2026-12-08-session-001 (Claude Code, Opus 5.5)
-- **Status:** prototype complete and green on `main` (CI build + check passed on `40b6e8e`, the PR #14 merge, 2026-12-07). No feature work in flight.
-- **Active objective:** set up this memory system; it is written but **not committed**.
-- **Last completed:** memory files created; before that, case study updated and narrated demo video produced.
-- **Current operation:** none in flight.
-- **Files changed, uncommitted:** `memory/**`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/settings.json`, `demo/clinica-demo.mp4` (narration added). Untracked and not ours: `.gemini/`, `.DS_Store`.
-- **Last verification:** narrated video: picture stream md5 identical to the committed one, audio stereo AAC at -16 LUFS, each line starts at its scene. `check.cjs` passed on a clean build of `origin/main` (`40b6e8e`) on 2026-12-08, exit 0, `page errors: []`.
-- **Production:** https://clinica-green-beta.vercel.app serves `40b6e8e` (deployed 2026-12-08 after `check.cjs` passed on that build, exit 0, no page errors). Vercel is now git-connected.
-- **Blockers:** none technical. Commits wait for the user's OK.
-- **Known incomplete:** see TASKS.md T-001, T-002, T-003.
-- **Immediate next action:** ask the user to approve committing T-001 (video + memory) on a branch with a PR.
+- **Last updated:** 2026-12-09, session 2026-12-09-session-002 (Claude Code, Opus 5.5), running unattended overnight at the user's request.
+- **Active objective:** turn Clinica into a multi-hospital platform (user's spec `multi_hospital_healthcare_appointment_system.md` + 30 patient problems), keeping everything already built. Estimated wait time shown beside the state (D-011).
+- **Branch:** `feat/multi-hospital` (from `main` 40b6e8e). Commits: `ff33ac1` memory + narrated video, `e707d64` patient-side network.
+- **Done on the branch:** hospital network data (`HOSPITALS`, network doctors, `hospOf/feeOf/offOn`), cross-hospital search with sort + hospital filter, Hospitals/Hospital/Compare screens, doctor qualifications/experience/languages/affiliations, per-hospital fees, confirmation rule + cancellation policy before booking, desk-confirmed requests (Hillview), per-hospital refunds, red-flag emergency notice, wait estimate on Home/Care/walk-in, hospital-moved visit (MH09). `check.cjs` 646 ok, exit 0, no page errors.
+- **In flight:** staff side (platform admin, Reception tokens + estimates, HR affiliations, management analytics), doctor hospital workspaces, Nepali strings for new text, new check assertions.
+- **Last verification:** `node check.cjs` on dev server after `e707d64`: 646 ok, exit 0, `page errors: []`.
+- **Blockers:** none. Nothing pushed; PR not opened yet.
+- **Immediate next action:** finish the in-flight items above, re-run check, commit, push the branch, open a PR (no merge: merging deploys production).

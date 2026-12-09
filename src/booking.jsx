@@ -9,7 +9,7 @@ import { chev, field, lbl, lead, list } from './health.jsx';
 import { DR_PATIENTS as DRP, drStatus, drToday, labOf } from './doctor.jsx';
 import { openSys } from './more.jsx';
 import { img, now, patients, person, waitEst } from './staff.jsx';
-import { ARR, DAY_TIMES, DOCTORS, FEE, GM, HOSPITALS, LIVE, TODAY, WALLETS, dayAt, elsewhere, feeOf, hospOf, offOn, profileOf, week } from './data.js';
+import { ARR, DAY_TIMES, DOCTORS, FEE, GM, HOSPITALS, TODAY, WALLETS, dayAt, elsewhere, feeOf, hospOf, offOn, profileOf, week } from './data.js';
 
 // F15/R12: tr() and the Nepali strings now live in core.jsx, shared by the whole patient app.
 // Phase 8: Nepali for this module's own lines
@@ -77,7 +77,10 @@ export const waitLine = (doc, time, self, extra = 0) => { const w = waitEst(doc,
   return L(`About ${m} min · ${w.ahead === 0 ? "you're next" : `${w.ahead} ${w.ahead === 1 ? 'person' : 'people'} before you`}`,
     `करिब ${m} मिनेट · ${w.ahead === 0 ? 'अब तपाईंको पालो' : `तपाईंअघि ${w.ahead} जना`}`); };
 export const estNote = () => <p className="body-s tertiary est-note">{tr('An estimate. It can change if someone needs longer.')}</p>;
-// Multi-hospital pieces: where a listing is, and how its hospital books.
+// Multi-hospital pieces: where a listing is, and how its hospital books. live(): hospitals patients can book now; the platform
+// admin approves or suspends them (S.hStatus overrides data.js).
+export const hStatus = h => S.hStatus[h] || HOSPITALS[h].status;
+export const live = () => Object.keys(HOSPITALS).filter(h => hStatus(h) === 'active');
 export const hName = k => tr(hospOf(k).name);
 export const npr = n => `NPR ${n.toLocaleString('en-IN')}`;
 
@@ -280,7 +283,7 @@ Object.assign(SCREENS, {
         </div>
         {Object.keys(DOCTORS).some(k => S.fav[k]) && !S.query.trim() ? <div className="stack4"><div className="inset">{lbl(L('Saved', 'सेभ गरिएका'))}</div>
           <div className="list">{sepJoin(Object.keys(DOCTORS).filter(k => S.fav[k]).map(docRow))}</div></div> : null}
-        {!S.query.trim() ? <div className="list">{listItem('lt-hospital.svg', 'Browse hospitals', L(`${LIVE.length} hospitals: hours, departments, fees and cancelling`, `${LIVE.length} अस्पताल: समय, विभाग, शुल्क र रद्द गर्ने नियम`), 'hospitals')}</div> : null}
+        {!S.query.trim() ? <div className="list">{listItem('lt-hospital.svg', 'Browse hospitals', L(`${live().length} hospitals: hours, departments, fees and cancelling`, `${live().length} अस्पताल: समय, विभाग, शुल्क र रद्द गर्ने नियम`), 'hospitals')}</div> : null}
         <div id="doclist">{docList()}</div><p className="vh" aria-live="polite">{S.query.trim() ? docCount : ''}</p>{/* W18: the result count is announced */}
       </div>
       {S.cmp.length ? <div className="cta bordered">{btn(S.cmp.length > 1 ? L(`Compare ${S.cmp.length} doctors`, `${S.cmp.length} जना डाक्टर तुलना गर्नुहोस्`) : tr('Add another doctor to compare'), 'cmp-go', { disabled: S.cmp.length < 2 })}</div> : null}
@@ -454,7 +457,7 @@ export function docRow(id) {
     <span className="spec">{tr(d.spec)}</span><span className="body-s doc-where">{hName(id)} · {H.km} km · {npr(feeOf(id))}</span>{t}</span>{chev}</button>;
 }
 export const filtersOn = () => S.filt.today || S.filt.sex !== 'Any' || (S.filt.h || 'any') !== 'any';
-export const filtMatch = (id, f = S.filt) => LIVE.includes(DOCTORS[id].h) && (!f.today || nextOpen(id) === 0) && (f.sex === 'Any' || DOCTORS[id].sex === f.sex)
+export const filtMatch = (id, f = S.filt) => live().includes(DOCTORS[id].h) && (!f.today || nextOpen(id) === 0) && (f.sex === 'Any' || DOCTORS[id].sex === f.sex)
   && (!f.h || f.h === 'any' || DOCTORS[id].h === f.h);
 export const plural = (n, w) => ne() ? `${n} ${tr(w)}` : `${n} ${w}${n === 1 ? '' : 's'}`; // Phase 8: Nepali nouns don't take an s
 // Order: soonest opening (urgent needs, problem 27), nearest, or lowest fee. Ties fall back to the soonest, then the nearest.
@@ -509,8 +512,8 @@ Object.assign(SCREENS, {
     <div className="screen">
       {statusBar()}{bar({ title: 'Hospitals' })}
       <div className="body g20">
-        <div className="inset">{heading('Hospitals on Clinica', L(`${LIVE.length} hospitals. One account books at any of them, and your visits stay in one list.`, `${LIVE.length} अस्पताल। एउटै खाताबाट जुनसुकैमा बुक गर्न सकिन्छ, र सबै भेट एउटै सूचीमा रहन्छन्।`), 'h-xl', 'h2')}</div>
-        <div className="list">{sepJoin([...LIVE].sort((a, b) => HOSPITALS[a].km - HOSPITALS[b].km).map(hospRow))}</div>
+        <div className="inset">{heading('Hospitals on Clinica', L(`${live().length} hospitals. One account books at any of them, and your visits stay in one list.`, `${live().length} अस्पताल। एउटै खाताबाट जुनसुकैमा बुक गर्न सकिन्छ, र सबै भेट एउटै सूचीमा रहन्छन्।`), 'h-xl', 'h2')}</div>
+        <div className="list">{sepJoin([...live()].sort((a, b) => HOSPITALS[a].km - HOSPITALS[b].km).map(hospRow))}</div>
       </div>
       {homeInd()}
     </div>),
