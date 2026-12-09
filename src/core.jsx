@@ -118,7 +118,12 @@ export const NE = {
   'Available today': 'आज उपलब्ध', 'Choose a day': 'दिन छान्नुहोस्', 'Choose a time': 'समय छान्नुहोस्', 'Closed on Saturdays': 'शनिबार बन्द',
   Book: 'बुक गर्नुहोस्', 'Review booking': 'बुकिङ जाँच्नुहोस्', 'Booking for': 'कसका लागि', Fee: 'शुल्क', Confirmation: 'पुष्टि', Doctor: 'डाक्टर',
   "How you'll pay": 'कसरी तिर्ने', 'Pay at reception': 'रिसेप्सनमा तिर्ने', 'Choose how to pay': 'कसरी तिर्ने छान्नुहोस्', 'Confirm booking': 'बुकिङ पक्का गर्नुहोस्',
-  'Reason for visit (optional)': 'आउनुको कारण (ऐच्छिक)', 'Appointment booked': 'अपोइन्टमेन्ट बुक भयो', Done: 'सकियो', 'Add to calendar': 'क्यालेन्डरमा थप्नुहोस्',
+  'Reason for visit (optional)': 'आउनुको कारण (ऐच्छिक)', 'Appointment booked': 'अपोइन्टमेन्ट बुक भयो', 'Request sent': 'अनुरोध पठाइयो', Hospitals: 'अस्पतालहरू', Hospital: 'अस्पताल', 'Any hospital': 'जुनसुकै अस्पताल', 'Get directions': 'बाटो हेर्नुहोस्',
+  'Browse hospitals': 'अस्पतालहरू हेर्नुहोस्', 'Compare doctors': 'डाक्टरहरू तुलना गर्नुहोस्', 'Clear compare': 'तुलना हटाउनुहोस्', 'Add to compare': 'तुलनामा थप्नुहोस्',
+  'Remove from compare': 'तुलनाबाट हटाउनुहोस्', 'See times': 'समय हेर्नुहोस्', Soonest: 'छिटो', Nearest: 'नजिक', 'Lowest fee': 'कम शुल्क', 'Straight away': 'तुरुन्तै',
+  'Staff confirm, within an hour': 'कर्मचारीले एक घण्टाभित्र पुष्टि गर्छन्', 'Choose another time': 'अर्को समय छान्नुहोस्', 'Cancel visit': 'भेट रद्द गर्नुहोस्',
+  'Lakeside Medical Centre': 'लेकसाइड मेडिकल सेन्टर', 'Hillview Hospital': 'हिलभ्यू अस्पताल', /* multi-hospital: drafts, native review pending (I-009) */
+  "You have a set time, so you don't queue as a walk-in. Bring an ID, the medicines you take and any recent reports.": 'तपाईंको समय तोकिएको छ, त्यसैले वाक-इनको लाइनमा बस्नु पर्दैन। परिचयपत्र, खाइरहेका औषधि र हालका रिपोर्ट ल्याउनुहोस्।', Done: 'सकियो', 'Add to calendar': 'क्यालेन्डरमा थप्नुहोस्',
   'Choose another time': 'अर्को समय छान्नुहोस्', 'Try again': 'फेरि प्रयास गर्नुहोस्', 'Check my appointments': 'मेरा अपोइन्टमेन्ट हेर्नुहोस्',
   'Consultation fee': 'परामर्श शुल्क', 'You have not been charged.': 'तपाईंबाट कुनै पैसा काटिएको छैन।', 'Pay now': 'अहिले तिर्नुहोस्', 'Follow-up': 'फलो-अप',
   // Home and the tab bar

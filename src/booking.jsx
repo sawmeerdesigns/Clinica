@@ -659,8 +659,9 @@ Object.assign(ACTIONS, {
     if (!mine && fail === 'noreply') { S.failNext = ''; bookedDone(); return toFailed('noreply'); } // it went through, but no answer came back
     bookedDone(); S.reason = ''; S.payWith = null; S.fuOf = null;
     if (S.booked.status === 'requested') confirmLater(S.booked);
-    toast(ne() ? `${tr('Appointment booked')}: ${DOCTORS[S.booked.doc].name}, ${when(S.booked.day, S.booked.time)}.` // Figma sync: when() is Nepali now, so the toast is too
-      : `Appointment booked with ${DOCTORS[S.booked.doc].name}, ${when(S.booked.day, S.booked.time)}.`); // W03: success goes through the one live region
+    const sent = S.booked.status === 'requested'; // D-013: a desk-confirmed hospital gets a request, not a booking
+    toast(ne() ? `${tr(sent ? 'Request sent' : 'Appointment booked')}: ${DOCTORS[S.booked.doc].name}, ${when(S.booked.day, S.booked.time)}.` // Figma sync: when() is Nepali now, so the toast is too
+      : `${sent ? 'Request sent to' : 'Appointment booked with'} ${DOCTORS[S.booked.doc].name}, ${when(S.booked.day, S.booked.time)}.`); // W03: success goes through the one live region
     S.stack = []; S.screen = 'confirmed'; render(); // no back arrow
     if (WALLETS[S.booked.pay.how] && !S.booked.pay.paid) payHandOff(S.booked); // booked: now hand off to the wallet, through the phone's own prompt (more.jsx)
   },

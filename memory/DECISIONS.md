@@ -51,3 +51,19 @@ Product and UX decisions from the usability runs are in `../FIXES.md` ("Decision
 - Date: 2026-12-08. Status: active.
 - Context: production sat on a Nov 29 manual deploy while `main` moved on (PRs #12–#14).
 - Decision: the user connected the Vercel project to the repo, so `main` deploys production automatically. Manual `vercel deploy --prod` only from a clean checkout of `main`, after `npm run check` passes on the build.
+
+### D-011 Show an estimated wait beside the visit state
+- Date: 2026-12-09. Status: active. Supersedes the case study's "a state, never an estimate".
+- Context: the user asked for the estimated waiting time "along with the state" (patient problem 20).
+- Decision: `waitEst(doc, time, self)` in `staff.jsx` counts people ahead in that doctor's real queue (waiting/with, earlier time or walk-in) × the hospital's `avg` minutes, minimum 5. Always shown with the state and labelled an estimate that can change. Running late adds ~20 min.
+- Consequence: Home, Care visit day, walk-in (B10) and Reception show it; FLOW captions updated.
+
+### D-012 City Hospital is one tenant of a network
+- Date: 2026-12-09. Status: active.
+- Decision: `HOSPITALS` in `data.js` with fictional Lakeside (`lk`), Hillview (`hv`, desk-confirmed) and Riverside (`rv`, pending). Network doctors share the `DOCTORS` table with an `h` field; one person at two hospitals has a separate listing with `pid` (Dr. Sharma: `ps`, `ps_lk` Saturdays). Hospital status is runtime (`S.hStatus`, `live()`), so the platform admin's approve/suspend changes patient search.
+- Staff apps stay City Hospital's workspace (data isolation); the platform admin sees hospitals, never patient records.
+- Alternatives: a full tenant switcher for staff (skipped: no spec need, big diff).
+
+### D-013 Policy-driven booking rules per hospital
+- Date: 2026-12-09. Status: active.
+- Decision: fee (`feeOf`), closed days (`offOn`), confirmation (`instant`/`desk`), cancellation text, late window (`lateHrs`) and partial refund (`refund`) live on the hospital and are shown on Review before booking. A desk-confirmed booking is a "Request sent" until confirmed (the prototype confirms after 8 s). A visit the hospital moves is always fully refundable.
