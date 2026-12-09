@@ -823,7 +823,8 @@ const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('o
   await J('B04'); await p.click('.pay-tile:has-text("Khalti")'); await W(); await p.click('#phone >> text=Confirm booking');
   assert(await P('.as-cancel:text-is("Pay later")'), 'Y26: the wallet sheet says Pay later, not Cancel');
   assert(await p.evaluate(() => { const t = document.querySelector('.toast'), a = document.querySelector('.as'); return !t || t.getBoundingClientRect().bottom <= a.getBoundingClientRect().top; }), 'Y08: the toast sits above the sheet, not over its buttons');
-  await p.evaluate(() => { toast('Focus test', ['Undo', 'noop'], 300); render(); }); await p.focus('.toast-act'); await p.waitForTimeout(1500); assert(await P('.toast >> text=Focus test'), 'Y11: the toast waits while it has focus');
+  // focus in the same tick: a separate p.focus() could land after the 300 ms toast under load (was flaky)
+  await p.evaluate(() => { toast('Focus test', ['Undo', 'noop'], 300); render(); document.querySelector('.toast-act').focus(); }); await p.waitForTimeout(1500); assert(await P('.toast >> text=Focus test'), 'Y11: the toast waits while it has focus');
   await p.evaluate(() => document.activeElement.blur());
   await J('P05'); await p.evaluate(() => { S.pin = null; render(); }); assert(await P('text=Set a PIN first') && await p.isDisabled('[role=switch]:has-text("Also lock appointments")') && !(await P('text=Change PIN')), 'Y09/Y26: no PIN, so the lock says to set one');
   await J('P12'); assert(await has('NPR 800 with eSewa · Receipt ESEWA-47906') && await has('Dr. Ramesh Shrestha, Aug 12, 11:00 AM'), 'Z36: Payments shows her Aug 12 visit, paid in the app');
